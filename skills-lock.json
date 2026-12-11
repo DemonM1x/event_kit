@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "fastapi-templates": {
+      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
+      "computedHash": "ff45d61c054d67cf62da1b1ce0107ac8185cf5061e80bbf38ac6156f4a5d0542",
+      "skillPath": "plugins/api-scaffolding/skills/fastapi-templates/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "react-expert": {
+      "commit": "14dd6441ddd9f9931c961c42806c00509a8bf1b0",
+      "computedHash": "c5c8da33d4fb7510e958243a551a431a9874290f981f32420e012b4908f502cd",
+      "skillPath": "plugin/skills/react-expert/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
