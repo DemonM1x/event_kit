@@ -462,7 +462,7 @@ class RecommendationService:
                                 company_id=line.company_id,
                                 title=line.title,
                                 quantity=line.quantity,
-                                price_unit=line.price_unit.value,  # type: ignore[arg-type]
+                                price_unit=line.price_unit.value,
                                 unit_price_minor=line.unit_price_minor,
                                 billing_units=line.billing_units,
                                 delivery_minor=line.delivery_minor,
@@ -478,7 +478,7 @@ class RecommendationService:
                     b_dto = BundleRead(
                         id=bundle_id,
                         venue_id=bundle.venue_id,
-                        strategy=bundle.strategy.value,  # type: ignore[arg-type]
+                        strategy=bundle.strategy.value,
                         score=bundle.score,
                         requirements=[_requirement_dto(req) for req in bundle.requirements],
                         lines=line_dtos,
@@ -522,7 +522,7 @@ class RecommendationService:
                     algorithm_version=algo_version,
                     created_at=created_at,
                     expires_at=expires_at,
-                    status=status,  # type: ignore[arg-type]
+                    status=status,
                     bundles=bundle_dtos,
                     diagnostics=diagnostics_dto,
                 )

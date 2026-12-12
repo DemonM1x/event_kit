@@ -27,7 +27,7 @@ class IdempotencyReservation:
 
 def _user_operation_lock_id(user_id: UUID, operation_id: str) -> int:
     digest = hashlib.sha256(f"{operation_id}:{user_id}".encode()).digest()
-    return struct.unpack(">q", digest[:8])[0]
+    return int(struct.unpack(">q", digest[:8])[0])
 
 
 def compute_idempotency_fingerprint(

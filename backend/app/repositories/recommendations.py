@@ -101,7 +101,7 @@ async def lock_and_verify_listings(
 ) -> None:
     """Lock selected venues and offers in sorted UUID order and verify published versions."""
     for venue_id in sorted(venue_versions, key=str):
-        row = (
+        venue_row = (
             await session.scalars(
                 select(Venue)
                 .where(Venue.id == venue_id)
@@ -110,14 +110,14 @@ async def lock_and_verify_listings(
             )
         ).one_or_none()
         if (
-            row is None
-            or row.status != ListingStatus.PUBLISHED
-            or row.version != venue_versions[venue_id]
+            venue_row is None
+            or venue_row.status != ListingStatus.PUBLISHED
+            or venue_row.version != venue_versions[venue_id]
         ):
             raise AppError(409, "VERSION_CONFLICT")
 
     for offer_id in sorted(offer_versions, key=str):
-        row = (
+        offer_row = (
             await session.scalars(
                 select(Offer)
                 .where(Offer.id == offer_id)
@@ -126,9 +126,9 @@ async def lock_and_verify_listings(
             )
         ).one_or_none()
         if (
-            row is None
-            or row.status != ListingStatus.PUBLISHED
-            or row.version != offer_versions[offer_id]
+            offer_row is None
+            or offer_row.status != ListingStatus.PUBLISHED
+            or offer_row.version != offer_versions[offer_id]
         ):
             raise AppError(409, "VERSION_CONFLICT")
 
