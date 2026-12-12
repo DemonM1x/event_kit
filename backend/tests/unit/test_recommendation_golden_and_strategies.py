@@ -47,6 +47,7 @@ ENGINE_CONFIG = EngineConfig.model_validate_json(
 RULES_V1 = rules_from_config(RULES_CONFIG)
 CITY_ID = UUID("10000000-0000-4000-8000-000000000001")
 START = datetime(2027, 3, 15, 7, 0, tzinfo=UTC)
+DEFAULT_MIC_PROVIDES = (ItemQuantity(RequirementCode.MICROPHONE, 1),)
 
 
 def make_avail() -> tuple[AvailabilityInterval, ...]:
@@ -130,7 +131,7 @@ def make_offer(
     price_minor: int = 250_000,
     price_unit: OfferPriceUnit = OfferPriceUnit.ITEM,
     quantity_available: int = 10,
-    provides: tuple[ItemQuantity, ...] = (ItemQuantity(RequirementCode.MICROPHONE, 1),),
+    provides: tuple[ItemQuantity, ...] = DEFAULT_MIC_PROVIDES,
     power_watts: int = 200,
     delivery_minor: int = 0,
     intervals: tuple[AvailabilityInterval, ...] | None = None,
@@ -210,11 +211,10 @@ def test_golden_section_9_6_end_to_end_and_variants():
     assert bundle.availability == "available"
     assert bundle.unfulfilled_optional == ()
 
-    missing_before_external = {
-        item.code: item.quantity_missing
-        for item in bundle.requirements
-        if item.quantity_missing > 0
-    }
+    missing_before_external: dict[RequirementCode, int] = {}
+    for item in bundle.requirements:
+        if item.quantity_missing > 0:
+            missing_before_external[item.code] = item.quantity_missing
     assert missing_before_external == {
         RequirementCode.MICROPHONE: 1,
         RequirementCode.SOUND_SYSTEM: 1,
@@ -251,11 +251,8 @@ def test_golden_section_9_6_end_to_end_and_variants():
     with_sound_res = generate(with_sound_input, config=ENGINE_CONFIG)
     assert len(with_sound_res.bundles) == 1
     assert with_sound_res.bundles[0].total_minor == 14_450_000
-    purchased_ids = {
-        line.listing_id
-        for line in with_sound_res.bundles[0].lines
-        if line.listing_type == "offer"
-    }
+    lines = with_sound_res.bundles[0].lines
+    purchased_ids = {line.listing_id for line in lines if line.listing_type == "offer"}
     assert sound.id not in purchased_ids
 
     no_ext_catering_venue = make_venue(external_catering_allowed=False)
