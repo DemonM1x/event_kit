@@ -1,5 +1,5 @@
-from collections.abc import Mapping
-from typing import Final
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
@@ -118,6 +118,12 @@ async def validation_error(request: Request, error: RequestValidationError) -> J
     if any(item["type"] == "json_invalid" for item in failures):
         return await domain_error(request, AppError(400))
 
+    return await domain_error(request, body_validation_error(failures, prefix=()))
+
+
+def body_validation_error(
+    failures: Sequence[Mapping[str, Any]], *, prefix: tuple[str, ...] = ("body",)
+) -> AppError:
     details = []
     for item in failures:
         error_type = item["type"]
@@ -128,8 +134,10 @@ async def validation_error(request: Request, error: RequestValidationError) -> J
         code, message = VALIDATION_DETAILS.get(
             error_type, ("INVALID_VALUE", "Недопустимое значение")
         )
-        details.append(ErrorDetail(field=safe_field(location), code=code, message=message))
-    return await domain_error(request, AppError(422, details=details))
+        details.append(
+            ErrorDetail(field=safe_field((*prefix, *location)), code=code, message=message)
+        )
+    return AppError(422, details=details)
 
 
 RANGE_ERROR = ("OUT_OF_RANGE", "Значение вне допустимого диапазона")

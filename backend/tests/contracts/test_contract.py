@@ -5,7 +5,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from app.api.v1.routers.planned import ROUTES
-from app.main import AUTH_ENDPOINTS
+from app.main import IMPLEMENTED_ENDPOINTS
 from app.scripts.export_contract_fixtures import artifacts, json_schema
 from app.scripts.export_openapi import ROOT, SNAPSHOT, snapshot
 
@@ -90,7 +90,7 @@ def test_auth_headers_and_stubs_are_explicit():
     for route in ROUTES:
         operation = schema["paths"]["/api/v1" + route.path][route.method.lower()]
         assert operation["x-eventkit-status"] == (
-            "implemented" if route.operation_id in AUTH_ENDPOINTS else "planned"
+            "implemented" if route.operation_id in IMPLEMENTED_ENDPOINTS else "planned"
         )
         assert operation["responses"]["503"]["description"] == "SERVICE_UNAVAILABLE"
         if route.role != "P":
@@ -106,7 +106,7 @@ def test_auth_headers_and_stubs_are_explicit():
 
 async def test_every_planned_route_remains_unavailable(web):
     for route in ROUTES:
-        if route.operation_id in AUTH_ENDPOINTS:
+        if route.operation_id in IMPLEMENTED_ENDPOINTS:
             continue
         directory = ROOT / "contracts/examples" / route.operation_id
         body = load(directory / "request.json") if route.body else None
@@ -116,5 +116,8 @@ async def test_every_planned_route_remains_unavailable(web):
         response = await web.client.request(
             route.method, path, params=meta["query"], headers=meta["headers"], **kwargs
         )
-        assert response.status_code == 503, (route.operation_id, response.json())
-        assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+        status, code = (
+            (401, "UNAUTHENTICATED") if route.role == "S" else (503, "SERVICE_UNAVAILABLE")
+        )
+        assert response.status_code == status, (route.operation_id, response.json())
+        assert response.json()["error"]["code"] == code

@@ -25,11 +25,11 @@
       "quantity": 1
     }
   ],
-  "quantity_available": 10,
+  "quantity_available": 11,
   "setup_minutes": 0,
   "status": "published",
   "teardown_minutes": 0,
   "title": "Микрофон",
-  "updated_at": "2027-03-01T10:00:00Z",
-  "version": 1
+  "updated_at": "2027-03-01T10:01:00Z",
+  "version": 2
 }

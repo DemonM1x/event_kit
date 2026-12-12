@@ -52,6 +52,12 @@ docker compose run --rm --no-deps backend uv sync --offline --frozen --no-dev
 docker compose up -d backend
 ```
 
+Миграция `0004_reference_company` добавляет Москву в справочник. Для повторного запуска seed используйте миграционную роль. Повторный запуск сохраняет существующую запись города.
+
+```sh
+docker compose run --rm --no-deps migrate python -m app.scripts.seed_reference
+```
+
 ## Конфигурация
 
 Приоритет значения — явный ENV override, явно подключённый JSON override, основной JSON. Поля JSON валидируются централизованно, конфиги примонтированы read-only. DSN требует явные роль, пароль, host, port и имя БД. Настройки меняются при перезапуске. Обязательные типы и диапазоны JSON описаны в `backend/app/core/config.py` и `backend/app/recommendation_engine/config.py`.

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
-from app.api.v1.routers import auth
+from app.api.v1.routers import auth, seller
 from app.api.v1.routers.health import router as health_router
 from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
@@ -38,7 +38,7 @@ SECURITY_SCHEMES = {
         "Path=/api/v1/auth and no Domain.",
     },
 }
-AUTH_ENDPOINTS: dict[str, Callable[..., Any]] = {
+IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "register": auth.register,
     "login": auth.login,
     "refresh": auth.refresh,
@@ -46,6 +46,20 @@ AUTH_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "getCsrf": auth.get_csrf,
     "getMe": auth.get_me,
     "updateMe": auth.update_me,
+    "getReference": seller.get_reference,
+    "getSellerCompany": seller.get_company,
+    "createCompany": seller.create_company,
+    "updateCompany": seller.update_company,
+    "listSellerVenues": seller.list_venues,
+    "createVenue": seller.create_venue,
+    "getSellerVenue": seller.get_venue,
+    "updateVenue": seller.update_venue,
+    "setVenueStatus": seller.set_venue_status,
+    "listSellerOffers": seller.list_offers,
+    "createOffer": seller.create_offer,
+    "getSellerOffer": seller.get_offer,
+    "updateOffer": seller.update_offer,
+    "setOfferStatus": seller.set_offer_status,
 }
 
 
@@ -64,7 +78,7 @@ def create_contract_app(
         lifespan=lifespan,
     )
     app.include_router(health_router)
-    app.include_router(business_router(AUTH_ENDPOINTS))
+    app.include_router(business_router(IMPLEMENTED_ENDPOINTS))
     app.add_exception_handler(AppError, domain_error)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, http_error)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_error)  # type: ignore[arg-type]
@@ -86,7 +100,7 @@ def create_contract_app(
             rows = "".join(
                 f"<li><code>{escape(route.method)} /api/v1{escape(route.path)}</code> "
                 f"{escape(route.operation_id)}"
-                f"{'' if route.operation_id in AUTH_ENDPOINTS else ' (planned)'}</li>"
+                f"{'' if route.operation_id in IMPLEMENTED_ENDPOINTS else ' (planned)'}</li>"
                 for route in ROUTES
             )
             return (

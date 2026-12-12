@@ -29,7 +29,7 @@ AUTH = "example-auth-value"
 CSRF = "example-csrf-token"
 CONTEXT = "example-signed-anonymous-context"
 REFRESH = "example-opaque-refresh-token"
-AUTH_ERRORS = {
+EXAMPLE_ERRORS = {
     "register": (409, "EMAIL_ALREADY_EXISTS"),
     "login": (401, "INVALID_CREDENTIALS"),
     "refresh": (401, "UNAUTHENTICATED"),
@@ -37,6 +37,20 @@ AUTH_ERRORS = {
     "getCsrf": (429, "RATE_LIMITED"),
     "getMe": (401, "UNAUTHENTICATED"),
     "updateMe": (422, "VALIDATION_ERROR"),
+    "getReference": (422, "VALIDATION_ERROR"),
+    "getSellerCompany": (404, "NOT_FOUND"),
+    "createCompany": (409, "CONFLICT"),
+    "updateCompany": (409, "VERSION_CONFLICT"),
+    "listSellerVenues": (409, "COMPANY_REQUIRED"),
+    "createVenue": (422, "VALIDATION_ERROR"),
+    "getSellerVenue": (404, "NOT_FOUND"),
+    "updateVenue": (409, "VERSION_CONFLICT"),
+    "setVenueStatus": (409, "INVALID_TRANSITION"),
+    "listSellerOffers": (409, "COMPANY_REQUIRED"),
+    "createOffer": (422, "VALIDATION_ERROR"),
+    "getSellerOffer": (404, "NOT_FOUND"),
+    "updateOffer": (409, "VERSION_CONFLICT"),
+    "setOfferStatus": (409, "INVALID_TRANSITION"),
 }
 
 user = {
@@ -149,7 +163,7 @@ item = {
 }
 
 
-REQUESTS = {
+REQUESTS: dict[str, dict[str, Any]] = {
     "RegisterRequest": {
         "name": user["name"],
         "email": user["email"],
@@ -331,7 +345,7 @@ def example_metadata(route: Planned, operation: dict[str, Any]) -> dict[str, Any
             "HttpOnly; Secure; SameSite=Strict"
         )
 
-    error_status, _ = AUTH_ERRORS.get(route.operation_id, (503, None))
+    error_status, _ = EXAMPLE_ERRORS.get(route.operation_id, (503, None))
     error_headers = {"X-Request-ID": REQUEST, "Cache-Control": "no-store"}
     if route.operation_id == "refresh":
         error_headers["Set-Cookie"] = cleared_refresh
@@ -426,7 +440,8 @@ def artifacts() -> dict[Path, str]:
         "# Реестр EventKit API",
         "",
         "Поля DTO, обязательность, null и ограничения описаны в [OpenAPI](openapi.json). "
-        "Сценарии `planned` отвечают 503 после проверок P1. "
+        "Сценарии `planned` отвечают 503 после проверок запроса. "
+        "Для seller также проверяются роль и наличие компании. "
         "Примеры success предназначены для разработки UI.",
         "",
         "P — public, A — обе роли, C — customer, S — seller. Ошибки используют ErrorResponse, "
@@ -449,6 +464,23 @@ def artifacts() -> dict[Path, str]:
             example(route.operation_id, "request.json", REQUESTS[route.body.__name__])
         if route.response:
             response = example_response(route.response.__name__)
+            if route.operation_id in {"createVenue", "createOffer"}:
+                response = response | {"status": "draft"}
+            if route.body and route.operation_id in {
+                "updateCompany",
+                "updateVenue",
+                "updateOffer",
+                "setVenueStatus",
+                "setOfferStatus",
+            }:
+                response = (
+                    response
+                    | REQUESTS[route.body.__name__]
+                    | {
+                        "version": 2,
+                        "updated_at": "2027-03-01T10:01:00Z",
+                    }
+                )
             if route.operation_id == "decideInquiry":
                 response = response | {
                     "status": "accepted",
@@ -465,7 +497,7 @@ def artifacts() -> dict[Path, str]:
         example(
             route.operation_id,
             "error.json",
-            error_example(*AUTH_ERRORS.get(route.operation_id, (503, None))),
+            error_example(*EXAMPLE_ERRORS.get(route.operation_id, (503, None))),
         )
         example(route.operation_id, "metadata.json", example_metadata(route, operation))
 

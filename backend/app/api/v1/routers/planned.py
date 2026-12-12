@@ -9,7 +9,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Request, Response
 
-from app.api.dependencies import UUID_HEADER, VERSION_HEADER, idempotency_key, required_version
+from app.api.dependencies import (
+    UUID_HEADER,
+    VERSION_HEADER,
+    idempotency_key,
+    require_company,
+    require_seller,
+    required_version,
+)
 from app.core.errors import ERRORS, PRECONDITION, AppError, ErrorDetail, ErrorResponse
 from app.schemas.auth import (
     AuthResponse,
@@ -468,6 +475,7 @@ ROUTES = (
         body=VenuePatch,
         if_match=True,
         errors=(404,),
+        codes=("INVALID_TRANSITION",),
     ),
     Planned(
         "POST",
@@ -525,6 +533,7 @@ ROUTES = (
         body=OfferPatch,
         if_match=True,
         errors=(404,),
+        codes=("INVALID_TRANSITION",),
     ),
     Planned(
         "POST",
@@ -828,6 +837,9 @@ def add_operation(
     router: APIRouter, route: Planned, endpoint: Callable[..., Any] | None = None
 ) -> None:
     dependencies = []
+    if route.role == "S":
+        scope = require_seller if route.path == "/seller/company" else require_company
+        dependencies.append(Depends(scope))
     if route.query is None:
         dependencies.append(Depends(reject_unexpected_query))
     if route.body is None:

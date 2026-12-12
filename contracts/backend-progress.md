@@ -1,4 +1,4 @@
-# Backend EventKit · P0–P2
+# Backend EventKit · P0–P4
 
 ## P0 · Bootstrap и API
 
@@ -56,6 +56,30 @@
 Production использует `__Secure-eventkit_refresh` с `Path=/api/v1/auth` и `__Host-eventkit_csrf` и `__Host-eventkit_csrf_context` с `Path=/`. В HTTP development имена меняются на `eventkit_dev_refresh`, `eventkit_dev_csrf` и `eventkit_dev_csrf_context`, атрибут `Secure` отсутствует. Во всех средах эти cookie имеют `HttpOnly`, `SameSite=Strict` и host-only область. `Max-Age` refresh ограничен остатком срока семейства. Значения токенов в JSON-примерах синтетические и предназначены для mocks.
 
 После bootstrap frontend запустите `npm run generate:api`. Playwright E01, TLS/CSP на ingress, email verification, password reset и MFA относятся к дальнейшим этапам.
+
+## P3–P4 · Справочник, компания и карточки продавца
+
+- P3 реализует `getReference`, `getSellerCompany`, `createCompany` и `updateCompany`. Справочник отдаёт активные города, enum и пары типа и формата из общих доменных типов. Продавец создаёт и изменяет свою компанию. Уникальность владельца обеспечивает PostgreSQL, а отсутствие компании для остальных seller routes возвращает `409 COMPANY_REQUIRED`.
+- P4 реализует `listSellerVenues`, `createVenue`, `getSellerVenue`, `updateVenue`, `setVenueStatus`, `listSellerOffers`, `createOffer`, `getSellerOffer`, `updateOffer` и `setOfferStatus`. Списки поддерживают фильтр `status`, пагинацию и сортировку от новых записей. Вложенная компания содержит публичные поля.
+- Создание даёт `draft`. При публикации сервер повторно валидирует полный Write DTO. Архив считается терминальным и для смены статуса, и для PATCH полей. Обе операции возвращают `409 INVALID_TRANSITION` для архивной карточки при актуальной версии. GET отдельной записи возвращает ETag, мутация принимает If-Match и возвращает следующую версию в JSON.
+- Изменения компании и карточек блокируют одну строку компании перед проверкой городов. Для изменения существующей карточки порядок блокировок — компания, затем карточка. Исключение города черновика или опубликованной карточки возвращает `409 CONFLICT` с деталью `CITY_IN_USE` для `body.city_ids`. Архивные карточки сохраняют города, с которыми они были созданы или отредактированы. P5 и последующим этапам следует учитывать этот порядок при операциях, требующих обеих блокировок.
+- Миграция [0004](../backend/migrations/versions/0004_reference_company.py) добавляет справочник, компанию и связь с городами и идемпотентно создаёт Москву. [0005](../backend/migrations/versions/0005_seller_listings.py) добавляет площадки, предложения и их нормализованные связи. Runtime-роль читает города и сохраняет карточки без права физического удаления основных записей. Порядок повторного запуска seed приведён в [локальном руководстве](../docs/local-setup.md).
+- Основной код находится в [роутерах seller](../backend/app/api/v1/routers/seller.py), [сервисе компании](../backend/app/services/seller.py) и [сервисе карточек](../backend/app/services/listings.py). Применён локальный `fastapi-templates` с ревизией из [skills.lock.md](skills.lock.md).
+
+### Проверки P3–P4
+
+| Проверка | Результат |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `mypy app`, `uv lock --check --offline` | Пройдены |
+| `export_openapi --check`, `export_contract_fixtures --check` | Пройдены |
+| `pytest` с отдельным PostgreSQL 16.2 | 122 пройдено. Включены оба порядка гонки между исключением города и записью карточки, гонка PATCH/status, повторная валидация при публикации, межролевой и межкомпанейский доступ |
+| `alembic upgrade head`, `alembic check`, `python -m app.scripts.seed_reference` | Upgrade и сверка схемы пройдены на пустой БД и с ревизии P2. Seed дважды выполнен отдельной командой |
+| `docker compose config --quiet` | Пройдена проверка базовой, debug и тестовой конфигураций с синтетическими настройками. Docker Engine в WSL отклонил доступ к сокету, запуск приложения и readiness проверены тестами с отдельным PostgreSQL |
+
+### Передача frontend и следующим этапам
+
+- Для интеграции доступны [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/). После bootstrap frontend выполните `npm run generate:api` из `frontend/`. В этой ветке отсутствует `frontend/package.json`, поэтому TypeScript-генерация, MSW и браузерные проверки ещё ожидают frontend.
+- Публичный каталог относится к P6. В его выборках и чтении по ID применяется условие `published`. Календарь относится к P5, сохранение цен в снимках заявок — к P11.
 
 ## Передача остальным этапам
 

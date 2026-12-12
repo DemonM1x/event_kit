@@ -12,7 +12,8 @@ from app.core.clock import Clock
 from app.core.config import RuntimeConfig
 from app.core.errors import AppError, bearer_challenge
 from app.db.models.auth import User
-from app.db.session import SessionFactory
+from app.db.session import SessionFactory, unit_of_work
+from app.repositories.seller import owned_company_id
 from app.schemas.common import Role
 from app.services.auth import AuthService
 from app.services.rate_limit import RateLimiter, Scope
@@ -121,3 +122,15 @@ def require_roles(*roles: Role) -> Callable[[Request, Auth], Coroutine[None, Non
 
 
 CurrentUser = Annotated[User, Depends(require_roles(*Role))]
+Session = Annotated[AsyncSession, Depends(get_session)]
+RequestClock = Annotated[Clock, Depends(get_clock)]
+require_seller = require_roles(Role.SELLER)
+Seller = Annotated[User, Depends(require_seller)]
+
+
+async def require_company(seller: Seller, session: Session) -> UUID:
+    async with unit_of_work(session):
+        return await owned_company_id(session, seller.id)
+
+
+CompanyScope = Annotated[UUID, Depends(require_company)]

@@ -1,6 +1,6 @@
 {
   "address": "Москва, Примерная 1",
-  "capacity": 100,
+  "capacity": 120,
   "city_id": "10000000-0000-4000-8000-000000000001",
   "company": {
     "city_ids": [
@@ -31,6 +31,6 @@
   "status": "published",
   "teardown_buffer_minutes": 30,
   "title": "Зал для конференций",
-  "updated_at": "2027-03-01T10:00:00Z",
-  "version": 1
+  "updated_at": "2027-03-01T10:01:00Z",
+  "version": 2
 }

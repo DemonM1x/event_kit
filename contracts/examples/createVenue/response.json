@@ -28,7 +28,7 @@
   "price_minor": 8000000,
   "price_unit": "day",
   "setup_buffer_minutes": 60,
-  "status": "published",
+  "status": "draft",
   "teardown_buffer_minutes": 30,
   "title": "Зал для конференций",
   "updated_at": "2027-03-01T10:00:00Z",

@@ -31,7 +31,7 @@ async def test_readiness_and_runtime_role(postgres):
         app.state.migration_heads = frozenset({"stale_revision"})
         assert (await client.get("/health/ready")).status_code == 503
         assert (await client.get("/health/live")).status_code == 200
-        assert (await client.get("/api/v1/reference")).status_code == 503
+        assert (await client.get("/api/v1/reference")).status_code == 200
 
     async with engine.connect() as connection:
         assert await connection.scalar(text("select current_user")) == "eventkit_runtime"

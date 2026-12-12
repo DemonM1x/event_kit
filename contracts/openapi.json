@@ -11718,7 +11718,6 @@
     },
     "/api/v1/reference": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getReference",
         "responses": {
           "200": {
@@ -11934,7 +11933,7 @@
         "x-eventkit-consumer": "shared/reference",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P3",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -12280,7 +12279,6 @@
     },
     "/api/v1/seller/company": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getSellerCompany",
         "responses": {
           "200": {
@@ -12599,11 +12597,10 @@
         "x-eventkit-consumer": "seller/Company",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P3",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "patch": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "updateCompany",
         "parameters": [
           {
@@ -12989,11 +12986,10 @@
         "x-eventkit-consumer": "seller/Company",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P3",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createCompany",
         "requestBody": {
           "content": {
@@ -13315,7 +13311,7 @@
         "x-eventkit-consumer": "seller/Company",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P3",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -14446,7 +14442,6 @@
     },
     "/api/v1/seller/offers": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listSellerOffers",
         "parameters": [
           {
@@ -14800,11 +14795,10 @@
         "x-eventkit-consumer": "seller/OfferList",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createOffer",
         "requestBody": {
           "content": {
@@ -15126,13 +15120,12 @@
         "x-eventkit-consumer": "seller/OfferEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/offers/{offer_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getSellerOffer",
         "parameters": [
           {
@@ -15489,11 +15482,10 @@
         "x-eventkit-consumer": "seller/OfferEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "patch": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "updateOffer",
         "parameters": [
           {
@@ -15672,7 +15664,7 @@
                 }
               }
             },
-            "description": "COMPANY_REQUIRED, CONFLICT, VERSION_CONFLICT",
+            "description": "COMPANY_REQUIRED, CONFLICT, INVALID_TRANSITION, VERSION_CONFLICT",
             "headers": {
               "Cache-Control": {
                 "description": "No storage permitted",
@@ -15889,7 +15881,7 @@
         "x-eventkit-consumer": "seller/OfferEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -17034,7 +17026,6 @@
     },
     "/api/v1/seller/offers/{offer_id}/status": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "setOfferStatus",
         "parameters": [
           {
@@ -17430,7 +17421,7 @@
         "x-eventkit-consumer": "seller/OfferEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -18132,7 +18123,6 @@
     },
     "/api/v1/seller/venues": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listSellerVenues",
         "parameters": [
           {
@@ -18486,11 +18476,10 @@
         "x-eventkit-consumer": "seller/VenueList",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createVenue",
         "requestBody": {
           "content": {
@@ -18812,13 +18801,12 @@
         "x-eventkit-consumer": "seller/VenueEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/venues/{venue_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getSellerVenue",
         "parameters": [
           {
@@ -19175,11 +19163,10 @@
         "x-eventkit-consumer": "seller/VenueEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "patch": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "updateVenue",
         "parameters": [
           {
@@ -19358,7 +19345,7 @@
                 }
               }
             },
-            "description": "COMPANY_REQUIRED, CONFLICT, VERSION_CONFLICT",
+            "description": "COMPANY_REQUIRED, CONFLICT, INVALID_TRANSITION, VERSION_CONFLICT",
             "headers": {
               "Cache-Control": {
                 "description": "No storage permitted",
@@ -19575,7 +19562,7 @@
         "x-eventkit-consumer": "seller/VenueEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -20720,7 +20707,6 @@
     },
     "/api/v1/seller/venues/{venue_id}/status": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "setVenueStatus",
         "parameters": [
           {
@@ -21116,7 +21102,7 @@
         "x-eventkit-consumer": "seller/VenueEditor",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P4",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },

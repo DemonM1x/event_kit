@@ -27,7 +27,7 @@
   ],
   "quantity_available": 10,
   "setup_minutes": 0,
-  "status": "published",
+  "status": "draft",
   "teardown_minutes": 0,
   "title": "Микрофон",
   "updated_at": "2027-03-01T10:00:00Z",
