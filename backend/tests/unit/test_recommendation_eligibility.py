@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from app.core.config import read_json
 from app.recommendation_engine.availability import AvailabilityInterval
 from app.recommendation_engine.config import RulesConfig
 from app.recommendation_engine.eligibility import evaluate_venue
@@ -22,7 +21,9 @@ from app.recommendation_engine.types import (
 
 ROOT = Path(__file__).resolve().parents[3]
 RULES_V1 = rules_from_config(
-    RulesConfig.model_validate(read_json(ROOT / "config" / "requirement_rules.v1.json"))
+    RulesConfig.model_validate_json(
+        (ROOT / "config" / "requirement_rules.v1.json").read_text(encoding="utf-8")
+    )
 )
 CITY_ID = UUID("10000000-0000-4000-8000-000000000001")
 OTHER_CITY_ID = UUID("20000000-0000-4000-8000-000000000002")

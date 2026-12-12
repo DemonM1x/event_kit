@@ -4,7 +4,6 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.config import read_json
 from app.recommendation_engine.config import RulesConfig
 from app.recommendation_engine.requirements import (
     USER_ONLY_REASON_CODE,
@@ -22,7 +21,9 @@ from app.recommendation_engine.types import (
 
 ROOT = Path(__file__).resolve().parents[3]
 RULES_V1 = rules_from_config(
-    RulesConfig.model_validate(read_json(ROOT / "config" / "requirement_rules.v1.json"))
+    RulesConfig.model_validate_json(
+        (ROOT / "config" / "requirement_rules.v1.json").read_text(encoding="utf-8")
+    )
 )
 CITY_ID = UUID("10000000-0000-4000-8000-000000000001")
 START = datetime(2027, 3, 15, 7, 0, tzinfo=UTC)
