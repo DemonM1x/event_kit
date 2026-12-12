@@ -225,7 +225,6 @@ def test_golden_section_9_6_end_to_end_and_variants():
         RequirementCode.CATERING: 70,
     }
 
-    # Under budget threshold -> no_match
     under_budget = generate(
         RecommendationInput(
             event=make_event(
@@ -244,7 +243,6 @@ def test_golden_section_9_6_end_to_end_and_variants():
     assert under_budget.bundles == ()
     assert "BUDGET_EXCEEDED" in under_budget.diagnostics.reason_codes
 
-    # Included sound in venue -> sound offer is not purchased
     venue_with_sound = make_venue(
         included_items=(
             ItemQuantity(RequirementCode.CHAIRS, 100),
@@ -273,7 +271,6 @@ def test_golden_section_9_6_end_to_end_and_variants():
     }
     assert sound.id not in purchased_ids
 
-    # External catering forbidden and none included -> no_match
     no_ext_catering_venue = make_venue(external_catering_allowed=False)
     no_catering_res = generate(
         RecommendationInput(
@@ -296,18 +293,15 @@ def test_strategies_available_priority_and_supplier_dedup():
         budget_minor=20_000_000,
     )
     shared_company = uuid4()
-    # Venue A: cheap, external sound from different company (2 suppliers total)
     venue_a = make_venue(
         price_minor=2_000_000,
         included_items=(ItemQuantity(RequirementCode.CHAIRS, 20),),
     )
-    # Venue B: slightly more expensive, same company as sound offer (1 supplier total!)
     venue_b = make_venue(
         company_id=shared_company,
         price_minor=2_500_000,
         included_items=(ItemQuantity(RequirementCode.CHAIRS, 20),),
     )
-    # Venue C: cheapest overall, but unknown availability -> must rank after available!
     venue_c = make_venue(
         price_minor=1_000_000,
         included_items=(ItemQuantity(RequirementCode.CHAIRS, 20),),
@@ -325,7 +319,6 @@ def test_strategies_available_priority_and_supplier_dedup():
         price_unit=OfferPriceUnit.FLAT,
         provides=(ItemQuantity(RequirementCode.SOUND_SYSTEM, 1),),
     )
-    # Optional mic + lighting combo with high optional coverage to win balanced
     combo_optional = make_offer(
         price_minor=900_000,
         price_unit=OfferPriceUnit.FLAT,
@@ -348,22 +341,15 @@ def test_strategies_available_priority_and_supplier_dedup():
     assert len(res.bundles) == 3
     by_strategy = {b.strategy: b for b in res.bundles}
 
-    # All 3 selected bundles must prefer available venues over unknown venue_c
     assert all(b.availability == "available" for b in res.bundles)
     assert all(b.venue_id != venue_c.id for b in res.bundles)
 
-    # Cheapest: venue_a (2_000_000) + sound_cheap (400_000) = 2_400_000
     assert by_strategy[BundleStrategy.CHEAPEST].venue_id == venue_a.id
     assert by_strategy[BundleStrategy.CHEAPEST].total_minor == 2_400_000
-
-    # Balanced: includes optional mic + lighting for higher score
     assert by_strategy[BundleStrategy.BALANCED].unfulfilled_optional == ()
-
-    # Fewer suppliers: venue_b + sound_same_company -> supplier_count == 1
     assert by_strategy[BundleStrategy.FEWER_SUPPLIERS].venue_id == venue_b.id
     assert by_strategy[BundleStrategy.FEWER_SUPPLIERS].supplier_count == 1
 
-    # max_bundles=1 cap respected
     one_res = generate(
         RecommendationInput(
             event=event,
@@ -383,7 +369,6 @@ def test_round_half_up_score_and_config_fingerprint():
     assert round_half_up_fraction(Fraction(149, 2)) == 75
     assert round_half_up_fraction(Fraction(754999, 10000)) == 75
 
-    # Empty requirements -> included_coverage = 1, optional_coverage = 1
     score = compute_bundle_score(
         budget_minor=10_000_000,
         total_minor=5_000_000,
@@ -393,7 +378,6 @@ def test_round_half_up_score_and_config_fingerprint():
         supplier_count=2,
         availability="available",
     )
-    # 100 * (0.25*0.5 + 0.25*1 + 0.20*1 + 0.15*0.5 + 0.15*1) = 100 * 0.80 = 80
     assert score == 80
 
     assert format_algorithm_version(ENGINE_CONFIG) == "rules-1/engine-1"
@@ -433,7 +417,6 @@ def test_beam_pruning_search_limit_determinism_and_cancellation():
     assert "SEARCH_LIMIT" in limited_res.diagnostics.reason_codes
     assert len(limited_res.bundles) == 1
 
-    # Permuting venues, offers, and rules produces identical output
     permuted_res = generate(
         RecommendationInput(
             event=event,
@@ -445,7 +428,6 @@ def test_beam_pruning_search_limit_determinism_and_cancellation():
     )
     assert permuted_res == limited_res
 
-    # Cooperative cancellation triggers SearchCancelledError
     def cancel_immediately() -> None:
         raise SearchCancelledError("deadline exceeded")
 

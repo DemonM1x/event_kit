@@ -98,15 +98,9 @@ def _evaluate_and_score_state(
     offers_by_id: Mapping[UUID, OfferSpec],
     weights: ScoreWeights,
 ) -> BundleEvaluation | None:
-    offer_selections = tuple(
-        OfferSelection(offer_id=oid, quantity=qty) for oid, qty in selections
-    )
+    offer_selections = tuple(OfferSelection(offer_id=oid, quantity=qty) for oid, qty in selections)
     eval_res = evaluate_bundle(
-        event,
-        venue,
-        requirements,
-        offer_selections,
-        offers=offers_by_id,
+        event, venue, requirements, offer_selections, offers=offers_by_id
     )
     if not eval_res.eligible and "UNNECESSARY_OFFER" in eval_res.reason_codes and selections:
         for drop_idx in range(len(selections)):
@@ -263,9 +257,7 @@ def search_venue_bundles(
                 had_budget_overflow=had_budget_overflow,
             )
 
-    def state_rank_key(
-        state: _SearchState,
-    ) -> tuple[int, int, int, int, int, SelectionSignature]:
+    def state_rank_key(state: _SearchState) -> tuple[int, int, int, int, int, SelectionSignature]:
         cov_dict = dict(state.ext_coverage)
         req_rem = sum(max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in required_codes)
         opt_rem = sum(max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in optional_codes)
