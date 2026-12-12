@@ -1,7 +1,6 @@
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -215,7 +214,9 @@ def test_golden_section_9_6_end_to_end_and_variants():
     assert bundle.unfulfilled_optional == ()
 
     missing_before_external = {
-        item.code: item.quantity_missing for item in bundle.requirements if item.quantity_missing > 0
+        item.code: item.quantity_missing
+        for item in bundle.requirements
+        if item.quantity_missing > 0
     }
     assert missing_before_external == {
         RequirementCode.MICROPHONE: 1,

@@ -102,7 +102,11 @@ def _evaluate_and_score_state(
         OfferSelection(offer_id=oid, quantity=qty) for oid, qty in selections
     )
     eval_res = evaluate_bundle(
-        event, venue, requirements, offer_selections, offers=offers_by_id
+        event,
+        venue,
+        requirements,
+        offer_selections,
+        offers=offers_by_id,
     )
     if not eval_res.eligible and "UNNECESSARY_OFFER" in eval_res.reason_codes and selections:
         for drop_idx in range(len(selections)):
@@ -220,9 +224,7 @@ def search_venue_bundles(
 
     candidates_by_code: dict[RequirementCode, list[_CandidateOffer]] = {}
     for code, deficit in initial_deficits.items():
-        covering = [
-            cand for cand in eligible_offers if cand.unit_coverage.get(code, 0) > 0
-        ]
+        covering = [cand for cand in eligible_offers if cand.unit_coverage.get(code, 0) > 0]
         covering.sort(
             key=lambda cand, c=code, d=deficit: (
                 cand.avail_rank,
@@ -265,12 +267,8 @@ def search_venue_bundles(
         state: _SearchState,
     ) -> tuple[int, int, int, int, int, SelectionSignature]:
         cov_dict = dict(state.ext_coverage)
-        req_rem = sum(
-            max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in required_codes
-        )
-        opt_rem = sum(
-            max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in optional_codes
-        )
+        req_rem = sum(max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in required_codes)
+        opt_rem = sum(max(0, initial_deficits[c] - cov_dict.get(c, 0)) for c in optional_codes)
         avail_rank = 0 if state.all_available else 1
         return (
             req_rem,
@@ -365,8 +363,7 @@ def search_venue_bundles(
                             total_cost=new_cost,
                             total_power=new_power,
                             company_ids=state.company_ids | {offer.company_id},
-                            all_available=state.all_available
-                            and (cand.availability == "available"),
+                            all_available=state.all_available and cand.availability == "available",
                         )
                         sig = _state_signature(new_state)
                         new_rem = deficit_target - (cov_dict.get(code, 0) + qty * per_unit)

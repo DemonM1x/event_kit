@@ -1,4 +1,5 @@
 import random
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -134,11 +135,7 @@ def test_seeded_property_invariants_across_40_scenarios():
                     company_id=uuid4(),
                     title=f"Оффер {idx}",
                     kind=OfferKind.PRODUCT,
-                    category=(
-                        Category.FURNITURE
-                        if code == RequirementCode.TABLES
-                        else Category.AV
-                    ),
+                    category=Category.FURNITURE if code == RequirementCode.TABLES else Category.AV,
                     city_ids=(CITY_ID,),
                     price_minor=rng.randint(100_000, 900_000),
                     price_unit=OfferPriceUnit.FLAT,
@@ -282,8 +279,6 @@ def test_small_fixture_matches_exhaustive_brute_force_oracle():
                     availability=ev.availability,
                     weights=ENGINE_CONFIG.score_weights,
                 )
-                from dataclasses import replace
-
                 brute_candidates.append((venue.id, replace(ev, score=score)))
 
     picked: set[tuple[str, tuple[tuple[str, int], ...]]] = set()
