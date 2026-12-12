@@ -87,6 +87,7 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "listEvents": events.list_events,
     "getEvent": events.get_event,
     "updateEvent": events.update_event,
+    "deleteEvent": events.delete_event,
     "listVenueCandidates": recommendations.list_venue_candidates,
     "generateRecommendations": recommendations.generate_recommendations,
     "listRecommendationRuns": recommendations.list_recommendation_runs,
@@ -94,6 +95,10 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "createInquiry": inquiries.create_inquiry,
     "listInquiries": inquiries.list_inquiries,
     "getInquiry": inquiries.get_inquiry,
+    "cancelInquiry": inquiries.cancel_inquiry,
+    "listSellerInquiries": inquiries.list_seller_inquiries,
+    "getSellerInquiry": inquiries.get_seller_inquiry,
+    "decideInquiry": inquiries.decide_inquiry,
 }
 
 

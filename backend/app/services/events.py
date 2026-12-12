@@ -14,6 +14,7 @@ from app.repositories.events import (
     list_events,
     replace_requirements,
 )
+from app.repositories.inquiries import has_active_event_items
 from app.repositories.scoping import make_page
 from app.schemas.common import NonEmptyPatch, Page
 from app.schemas.events import EventRead, EventWrite
@@ -98,3 +99,12 @@ class EventService:
             advance_version(row, now)
             await self.session.flush()
             return EventRead.model_validate(row, from_attributes=True)
+
+    async def delete(self, customer_id: UUID, event_id: UUID) -> None:
+        async with unit_of_work(self.session):
+            row = await get_event(self.session, customer_id, event_id, lock=True)
+            if await has_active_event_items(self.session, row.id):
+                raise AppError(409)
+            now = self.clock()
+            row.deleted_at = now
+            advance_version(row, now)

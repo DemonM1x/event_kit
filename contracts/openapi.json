@@ -5304,7 +5304,6 @@
     },
     "/api/v1/events/{event_id}": {
       "delete": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "deleteEvent",
         "parameters": [
           {
@@ -5647,7 +5646,7 @@
         "x-eventkit-consumer": "events/EventDetail",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P12",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "get": {
@@ -10134,7 +10133,6 @@
     },
     "/api/v1/inquiries/{inquiry_id}/cancel": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "cancelInquiry",
         "parameters": [
           {
@@ -10520,7 +10518,7 @@
         "x-eventkit-consumer": "inquiries/Cancel",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P12",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -13275,7 +13273,6 @@
     },
     "/api/v1/seller/inquiries": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listSellerInquiries",
         "parameters": [
           {
@@ -13629,13 +13626,12 @@
         "x-eventkit-consumer": "seller/Inbox",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P12",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/inquiries/{item_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getSellerInquiry",
         "parameters": [
           {
@@ -13992,13 +13988,12 @@
         "x-eventkit-consumer": "seller/InquiryDetail",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P12",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/inquiries/{item_id}/decision": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "decideInquiry",
         "parameters": [
           {
@@ -14394,7 +14389,7 @@
         "x-eventkit-consumer": "seller/InquiryDetail",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P12",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },

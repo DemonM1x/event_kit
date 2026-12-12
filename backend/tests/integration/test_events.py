@@ -67,7 +67,7 @@ async def test_event_validation_redacts_unknown_nested_keys(event_api, customer)
     assert error["details"][0]["field"] == "body.requirements.0"
 
 
-async def test_events_are_customer_only_and_scoped(event_api, customer, migration_dsn):
+async def test_events_are_customer_only_and_scoped(event_api, customer):
     client = event_api.client
     other, _ = await event_api.account("customer")
     seller, _ = await event_api.account("seller")
@@ -83,6 +83,7 @@ async def test_events_are_customer_only_and_scoped(event_api, customer, migratio
         assert_error(await client.get(EVENTS, headers=headers), status, code)
         assert_error(await client.post(EVENTS, headers=headers, json=event_write), status, code)
         assert_error(await client.get(path, headers=headers), status, code)
+        assert_error(await client.delete(path, headers=headers), status, code)
         assert_error(
             await client.patch(path, headers=match(headers), json={"title": "Название"}),
             status,
@@ -95,21 +96,13 @@ async def test_events_are_customer_only_and_scoped(event_api, customer, migratio
         404,
         "NOT_FOUND",
     )
-    assert_error(await client.delete(path, headers=customer), 503, "SERVICE_UNAVAILABLE")
+    assert_error(await client.delete(path, headers=other), 404, "NOT_FOUND")
     singleton = await client.get(path, headers=customer)
     assert singleton.json() == first
     assert singleton.headers["etag"] == '"1"'
 
-    engine = create_async_engine(migration_dsn, hide_parameters=True)
-    try:
-        async with engine.begin() as connection:
-            await connection.execute(
-                text("UPDATE events SET deleted_at = now() WHERE id = :id"),
-                {"id": UUID(deleted["id"])},
-            )
-    finally:
-        await engine.dispose()
     deleted_path = f"{EVENTS}/{deleted['id']}"
+    assert (await client.delete(deleted_path, headers=customer)).status_code == 204
     assert_error(await client.get(deleted_path, headers=customer), 404, "NOT_FOUND")
     assert_error(
         await client.patch(

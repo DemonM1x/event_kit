@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Sequence, Set
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -22,13 +23,16 @@ from app.repositories import recommendations as rec_repo
 from app.repositories.scoping import make_page
 from app.schemas.common import DTO, InquiryItemStatus, InquiryStatus, Page, Positive
 from app.schemas.events import BundleRead, CostLine
-from app.schemas.filters import InquiryFilters
+from app.schemas.filters import InquiryFilters, SellerInquiryFilters
 from app.schemas.inquiries import (
+    EventSummary,
     InquiryCreate,
     InquiryEventSnapshot,
     InquiryItemRead,
     InquiryLinesSnapshot,
     InquiryRead,
+    SellerDecision,
+    SellerInquiryRead,
 )
 from app.services.events import is_future_start
 from app.services.idempotency import IdempotencyService, compute_idempotency_fingerprint
@@ -40,6 +44,7 @@ from app.services.recommendations import (
     resolve_rules,
     venue_to_spec,
 )
+from app.services.seller import advance_version, check_version
 
 CREATE_INQUIRY = "createInquiry"
 STALE = "STALE_RECOMMENDATION"
@@ -58,7 +63,19 @@ class SourceVersions(DTO):
     config_fingerprint: str
 
 
-def inquiry_read(row: Inquiry) -> InquiryRead:
+def item_read(item: InquiryItem) -> InquiryItemRead:
+    return InquiryItemRead(
+        id=item.id,
+        company_id=item.company_id,
+        status=InquiryItemStatus(item.status),
+        lines=InquiryLinesSnapshot.model_validate(item.lines_snapshot).lines,
+        response_message=item.response_message,
+        version=item.version,
+        updated_at=item.updated_at,
+    )
+
+
+def inquiry_read(row: Inquiry, items: Sequence[InquiryItem]) -> InquiryRead:
     return InquiryRead(
         id=row.id,
         event_id=row.event_id,
@@ -69,19 +86,29 @@ def inquiry_read(row: Inquiry) -> InquiryRead:
         version=row.version,
         total_minor=row.total_minor,
         currency="RUB",
-        items=[
-            InquiryItemRead(
-                id=item.id,
-                company_id=item.company_id,
-                status=InquiryItemStatus(item.status),
-                lines=InquiryLinesSnapshot.model_validate(item.lines_snapshot).lines,
-                response_message=item.response_message,
-                version=item.version,
-                updated_at=item.updated_at,
-            )
-            for item in row.items
-        ],
+        items=[item_read(item) for item in items],
     )
+
+
+def seller_inquiry_read(row: Inquiry, item: InquiryItem) -> SellerInquiryRead:
+    event = InquiryEventSnapshot.model_validate(row.event_snapshot)
+    return SellerInquiryRead(
+        **item_read(item).model_dump(),
+        inquiry_id=row.id,
+        event_summary=EventSummary.model_validate(event, from_attributes=True),
+        contact_name=row.contact_name,
+        contact_email=row.contact_email,
+        contact_phone=row.contact_phone,
+        message=row.message or "",
+    )
+
+
+def aggregate_status(statuses: Set[InquiryItemStatus]) -> InquiryStatus:
+    if len(statuses) == 1:
+        return InquiryStatus(next(iter(statuses)))
+    if statuses == {InquiryItemStatus.CANCELLED, InquiryItemStatus.REJECTED}:
+        return InquiryStatus.CANCELLED
+    return InquiryStatus.PARTIAL
 
 
 class InquiryService:
@@ -214,7 +241,7 @@ class InquiryService:
                 ],
             )
             await inquiries_repo.add_inquiry(self.session, inquiry)
-            response = inquiry_read(inquiry)
+            response = inquiry_read(inquiry, inquiry.items)
             await self.idempotency.finalize_in_tx(
                 self.session,
                 user_id=customer_id,
@@ -229,10 +256,63 @@ class InquiryService:
     async def list(self, customer_id: UUID, query: InquiryFilters) -> Page[InquiryRead]:
         async with unit_of_work(self.session):
             rows, total = await inquiries_repo.list_inquiries(self.session, customer_id, query)
-            return make_page([inquiry_read(row) for row in rows], total, query)
+            return make_page([inquiry_read(row, row.items) for row in rows], total, query)
 
     async def get(self, customer_id: UUID, inquiry_id: UUID) -> InquiryRead:
         async with unit_of_work(self.session):
-            return inquiry_read(
-                await inquiries_repo.get_inquiry(self.session, customer_id, inquiry_id)
+            row = await inquiries_repo.get_inquiry(self.session, customer_id, inquiry_id)
+            return inquiry_read(row, row.items)
+
+    async def cancel(self, customer_id: UUID, inquiry_id: UUID, version: int) -> InquiryRead:
+        async with unit_of_work(self.session):
+            scope = inquiries_repo.customer_inquiry(customer_id, inquiry_id)
+            row = await inquiries_repo.lock_inquiry(self.session, scope)
+            check_version(row, version)
+            items = await inquiries_repo.lock_inquiry_items(self.session, row.id)
+            pending = [item for item in items if item.status == InquiryItemStatus.PENDING]
+            if not pending or any(item.status == InquiryItemStatus.ACCEPTED for item in items):
+                raise AppError(409, "INVALID_TRANSITION")
+
+            now = self.clock()
+            for item in pending:
+                item.status = InquiryItemStatus.CANCELLED
+                advance_version(item, now)
+            row.status = aggregate_status({InquiryItemStatus(item.status) for item in items})
+            advance_version(row, now)
+            return inquiry_read(row, items)
+
+    async def list_seller(
+        self, company_id: UUID, query: SellerInquiryFilters
+    ) -> Page[SellerInquiryRead]:
+        async with unit_of_work(self.session):
+            items, total = await inquiries_repo.list_seller_inquiries(
+                self.session, company_id, query
             )
+            return make_page(
+                [seller_inquiry_read(item.inquiry, item) for item in items], total, query
+            )
+
+    async def get_seller(self, company_id: UUID, item_id: UUID) -> SellerInquiryRead:
+        async with unit_of_work(self.session):
+            item = await inquiries_repo.get_seller_inquiry(self.session, company_id, item_id)
+            return seller_inquiry_read(item.inquiry, item)
+
+    async def decide(
+        self, company_id: UUID, item_id: UUID, version: int, body: SellerDecision
+    ) -> SellerInquiryRead:
+        async with unit_of_work(self.session):
+            row, item = await inquiries_repo.lock_seller_inquiry(self.session, company_id, item_id)
+            check_version(item, version)
+            if item.status != InquiryItemStatus.PENDING:
+                raise AppError(409, "INVALID_TRANSITION")
+
+            now = self.clock()
+            status = InquiryItemStatus(body.status)
+            item.status = status
+            item.response_message = body.response_message
+            item.accepted_at = now if status == InquiryItemStatus.ACCEPTED else None
+            advance_version(item, now)
+            await self.session.flush()
+            row.status = aggregate_status(await inquiries_repo.item_statuses(self.session, row.id))
+            advance_version(row, now)
+            return seller_inquiry_read(row, item)

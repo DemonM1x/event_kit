@@ -68,9 +68,14 @@ EXAMPLE_ERRORS = {
     "listEvents": (401, "UNAUTHENTICATED"),
     "getEvent": (404, "NOT_FOUND"),
     "updateEvent": (409, "VERSION_CONFLICT"),
+    "deleteEvent": (409, "CONFLICT"),
     "createInquiry": (409, "STALE_RECOMMENDATION"),
     "listInquiries": (401, "UNAUTHENTICATED"),
     "getInquiry": (404, "NOT_FOUND"),
+    "cancelInquiry": (409, "INVALID_TRANSITION"),
+    "listSellerInquiries": (409, "COMPANY_REQUIRED"),
+    "getSellerInquiry": (404, "NOT_FOUND"),
+    "decideInquiry": (409, "VERSION_CONFLICT"),
 }
 
 user = {
@@ -507,12 +512,17 @@ def artifacts() -> dict[Path, str]:
                     "status": "accepted",
                     "response_message": "Доступно",
                     "version": 2,
+                    "updated_at": "2027-03-01T10:01:00Z",
                 }
             if route.operation_id == "cancelInquiry":
+                updated_at = "2027-03-01T10:01:00Z"
                 response = response | {
                     "status": "cancelled",
                     "version": 2,
-                    "items": [item | {"status": "cancelled", "version": 2}],
+                    "updated_at": updated_at,
+                    "items": [
+                        item | {"status": "cancelled", "version": 2, "updated_at": updated_at}
+                    ],
                 }
             example(route.operation_id, "response.json", response)
         example(

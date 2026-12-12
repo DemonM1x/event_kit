@@ -81,3 +81,4 @@ class InquiryItem(VersionedEntity):
     lines_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
     response_message: Mapped[str | None] = mapped_column(String(1000))
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    inquiry: Mapped[Inquiry] = relationship(lazy="raise", viewonly=True)

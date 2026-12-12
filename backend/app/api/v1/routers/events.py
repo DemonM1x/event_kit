@@ -46,3 +46,7 @@ async def update_event(
     body: EventPatch,  # type: ignore[valid-type]
 ) -> EventRead:
     return await events.update(customer.id, event_id, body, version)
+
+
+async def delete_event(customer: Customer, events: Events, event_id: UUID) -> None:
+    await events.delete(customer.id, event_id)
