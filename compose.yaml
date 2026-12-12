@@ -83,15 +83,41 @@ services:
     cpus: ${BACKEND_CPUS:?Set BACKEND_CPUS}
     mem_limit: ${BACKEND_MEMORY:?Set BACKEND_MEMORY}
 
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    environment:
+      FRONTEND_PROXY_TARGET: ${FRONTEND_PROXY_TARGET:?Set FRONTEND_PROXY_TARGET}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:?Set FRONTEND_PORT}:5173"
+    volumes:
+      - ./frontend:/app/frontend:ro
+      - frontend_node_modules:/app/frontend/node_modules
+      - ./contracts:/app/contracts:ro
+    networks: [app_net, frontend_net]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: ${HEALTH_INTERVAL:?Set HEALTH_INTERVAL}
+      timeout: ${HEALTH_TIMEOUT:?Set HEALTH_TIMEOUT}
+      retries: ${HEALTH_RETRIES:?Set HEALTH_RETRIES}
+    cpus: ${FRONTEND_CPUS:-1.0}
+    mem_limit: ${FRONTEND_MEMORY:-512m}
+
 networks:
   app_net:
     internal: true
   db_net:
     internal: true
+  frontend_net:
 
 volumes:
   postgres_data:
   backend_venv:
+  frontend_node_modules:
 
 secrets:
   jwt:
