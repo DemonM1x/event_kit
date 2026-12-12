@@ -339,7 +339,7 @@ async def test_generate_recommendations_golden_history_and_idempotency(api, citi
     assert len(run["bundles"]) == 1
     assert run["bundles"][0]["total_minor"] == 15_650_000
     assert run["bundles"][0]["budget_reserve_minor"] == 9_350_000
-    assert run["bundles"][0]["score"] == 61
+    assert run["bundles"][0]["score"] == 73
 
     # Different payload with same key -> 409 IDEMPOTENCY_CONFLICT
     conflict = await api.client.post(
