@@ -338,9 +338,7 @@ class RecommendationService:
 
                 if body.venue_id is not None:
                     venue = await rec_repo.published_venue_by_id(read_session, body.venue_id)
-                    snap_venues: Sequence[Venue] = (
-                        [venue] if venue.city_id == snap_event.city_id else []
-                    )
+                    snap_venues: Sequence[Venue] = [venue] if venue.city_id == snap_event.city_id else []
                 else:
                     snap_venues = await rec_repo.published_city_venues(
                         read_session, snap_event.city_id
