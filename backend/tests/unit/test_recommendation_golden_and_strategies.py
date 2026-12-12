@@ -189,16 +189,14 @@ def test_golden_section_9_6_end_to_end_and_variants():
     )
     offers = (mic, sound, video, catering)
 
-    result = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue,),
-            offers=offers,
-            rules=RULES_V1,
-            max_bundles=3,
-        ),
-        config=ENGINE_CONFIG,
+    rec_input = RecommendationInput(
+        event=event,
+        venues=(venue,),
+        offers=offers,
+        rules=RULES_V1,
+        max_bundles=3,
     )
+    result = generate(rec_input, config=ENGINE_CONFIG)
     assert result.diagnostics.eligible_venues == 1
     assert result.diagnostics.reason_codes == ()
     assert len(result.bundles) == 1
@@ -224,21 +222,14 @@ def test_golden_section_9_6_end_to_end_and_variants():
         RequirementCode.CATERING: 70,
     }
 
-    under_budget = generate(
-        RecommendationInput(
-            event=make_event(
-                budget_minor=15_649_999,
-                requirements=(
-                    EventRequirementInput(RequirementCode.VIDEO_RECORDING, Priority.REQUIRED),
-                    EventRequirementInput(RequirementCode.CATERING, Priority.REQUIRED),
-                ),
-            ),
-            venues=(venue,),
-            offers=offers,
-            rules=RULES_V1,
-        ),
-        config=ENGINE_CONFIG,
+    under_budget_event = make_event(budget_minor=15_649_999, requirements=req_inputs)
+    under_budget_input = RecommendationInput(
+        event=under_budget_event,
+        venues=(venue,),
+        offers=offers,
+        rules=RULES_V1,
     )
+    under_budget = generate(under_budget_input, config=ENGINE_CONFIG)
     assert under_budget.bundles == ()
     assert "BUDGET_EXCEEDED" in under_budget.diagnostics.reason_codes
 
@@ -251,15 +242,13 @@ def test_golden_section_9_6_end_to_end_and_variants():
         ItemQuantity(RequirementCode.SOUND_SYSTEM, 1),
     )
     venue_with_sound = make_venue(included_items=included_with_sound)
-    with_sound_res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue_with_sound,),
-            offers=offers,
-            rules=RULES_V1,
-        ),
-        config=ENGINE_CONFIG,
+    with_sound_input = RecommendationInput(
+        event=event,
+        venues=(venue_with_sound,),
+        offers=offers,
+        rules=RULES_V1,
     )
+    with_sound_res = generate(with_sound_input, config=ENGINE_CONFIG)
     assert len(with_sound_res.bundles) == 1
     assert with_sound_res.bundles[0].total_minor == 14_450_000
     purchased_ids = {
@@ -270,15 +259,13 @@ def test_golden_section_9_6_end_to_end_and_variants():
     assert sound.id not in purchased_ids
 
     no_ext_catering_venue = make_venue(external_catering_allowed=False)
-    no_catering_res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(no_ext_catering_venue,),
-            offers=offers,
-            rules=RULES_V1,
-        ),
-        config=ENGINE_CONFIG,
+    no_catering_input = RecommendationInput(
+        event=event,
+        venues=(no_ext_catering_venue,),
+        offers=offers,
+        rules=RULES_V1,
     )
+    no_catering_res = generate(no_catering_input, config=ENGINE_CONFIG)
     assert no_catering_res.bundles == ()
     assert "NO_COMPATIBLE_OFFERS" in no_catering_res.diagnostics.reason_codes
 
@@ -326,16 +313,14 @@ def test_strategies_available_priority_and_supplier_dedup():
         ),
     )
 
-    res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue_c, venue_b, venue_a),
-            offers=(sound_same_company, sound_cheap, combo_optional),
-            rules=RULES_V1,
-            max_bundles=3,
-        ),
-        config=ENGINE_CONFIG,
+    rec_input = RecommendationInput(
+        event=event,
+        venues=(venue_c, venue_b, venue_a),
+        offers=(sound_same_company, sound_cheap, combo_optional),
+        rules=RULES_V1,
+        max_bundles=3,
     )
+    res = generate(rec_input, config=ENGINE_CONFIG)
     assert len(res.bundles) == 3
     by_strategy = {b.strategy: b for b in res.bundles}
 
@@ -348,16 +333,14 @@ def test_strategies_available_priority_and_supplier_dedup():
     assert by_strategy[BundleStrategy.FEWER_SUPPLIERS].venue_id == venue_b.id
     assert by_strategy[BundleStrategy.FEWER_SUPPLIERS].supplier_count == 1
 
-    one_res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue_a, venue_b),
-            offers=(sound_same_company, sound_cheap, combo_optional),
-            rules=RULES_V1,
-            max_bundles=1,
-        ),
-        config=ENGINE_CONFIG,
+    one_input = RecommendationInput(
+        event=event,
+        venues=(venue_a, venue_b),
+        offers=(sound_same_company, sound_cheap, combo_optional),
+        rules=RULES_V1,
+        max_bundles=1,
     )
+    one_res = generate(one_input, config=ENGINE_CONFIG)
     assert len(one_res.bundles) == 1
     assert one_res.bundles[0].strategy == BundleStrategy.CHEAPEST
 
@@ -403,43 +386,31 @@ def test_beam_pruning_search_limit_determinism_and_cancellation():
     )
 
     tight_config = ENGINE_CONFIG.model_copy(update={"beam_width": 1})
-    limited_res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue,),
-            offers=offers,
-            rules=RULES_V1,
-        ),
-        config=tight_config,
+    base_input = RecommendationInput(
+        event=event,
+        venues=(venue,),
+        offers=offers,
+        rules=RULES_V1,
     )
+    limited_res = generate(base_input, config=tight_config)
     assert "SEARCH_LIMIT" in limited_res.diagnostics.reason_codes
     assert len(limited_res.bundles) == 1
 
-    permuted_res = generate(
-        RecommendationInput(
-            event=event,
-            venues=(venue,),
-            offers=tuple(reversed(offers)),
-            rules=tuple(reversed(RULES_V1)),
-        ),
-        config=tight_config,
+    permuted_input = RecommendationInput(
+        event=event,
+        venues=(venue,),
+        offers=tuple(reversed(offers)),
+        rules=tuple(reversed(RULES_V1)),
     )
+    permuted_res = generate(permuted_input, config=tight_config)
     assert permuted_res == limited_res
 
     def cancel_immediately() -> None:
         raise SearchCancelledError("deadline exceeded")
 
+    control = SearchControl(check_cancelled=cancel_immediately, check_interval=1)
     with pytest.raises(SearchCancelledError):
-        generate(
-            RecommendationInput(
-                event=event,
-                venues=(venue,),
-                offers=offers,
-                rules=RULES_V1,
-            ),
-            config=ENGINE_CONFIG,
-            control=SearchControl(check_cancelled=cancel_immediately, check_interval=1),
-        )
+        generate(base_input, config=ENGINE_CONFIG, control=control)
 
 
 def test_p9_engine_modules_import_without_web_or_orm():
