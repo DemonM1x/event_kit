@@ -1,21 +1,31 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.models.base import Base
 from app.db.models.catalog import enum_check
-from app.recommendation_engine.types import Priority, RequirementCode, RuleFormula
+from app.recommendation_engine.types import (
+    BundleStrategy,
+    Priority,
+    RequirementCode,
+    RuleFormula,
+)
 
 
 class RequirementRuleRecord(Base):
@@ -72,4 +82,86 @@ class RequirementRuleRecord(Base):
     divisor: Mapped[int | None] = mapped_column(Integer)
     reason_code: Mapped[str] = mapped_column(String(64))
     explanation: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class RecommendationBundle(Base):
+    __tablename__ = "recommendation_bundles"
+    __table_args__ = (
+        enum_check("strategy", BundleStrategy, name="ck_recommendation_bundles_strategy"),
+        CheckConstraint("score BETWEEN 0 AND 100", name="ck_recommendation_bundles_score"),
+        CheckConstraint("total_minor >= 0", name="ck_recommendation_bundles_total"),
+        CheckConstraint("budget_reserve_minor >= 0", name="ck_recommendation_bundles_reserve"),
+        CheckConstraint(
+            "snapshot_schema_version >= 1", name="ck_recommendation_bundles_schema_version"
+        ),
+        UniqueConstraint("run_id", "strategy", name="uq_recommendation_bundles_run_strategy"),
+        Index("ix_recommendation_bundles_run_id", "run_id"),
+        Index("ix_recommendation_bundles_venue_id", "venue_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("recommendation_runs.id"))
+    venue_id: Mapped[UUID] = mapped_column(ForeignKey("venues.id"))
+    strategy: Mapped[str] = mapped_column(String(20))
+    score: Mapped[int] = mapped_column(Integer)
+    total_minor: Mapped[int] = mapped_column(BigInteger)
+    budget_reserve_minor: Mapped[int] = mapped_column(BigInteger)
+    snapshot_schema_version: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    source_versions: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class RecommendationRun(Base):
+    __tablename__ = "recommendation_runs"
+    __table_args__ = (
+        CheckConstraint("event_version >= 1", name="ck_recommendation_runs_event_version"),
+        CheckConstraint("status IN ('ok', 'no_match')", name="ck_recommendation_runs_status"),
+        CheckConstraint("expires_at > created_at", name="ck_recommendation_runs_expires"),
+        Index(
+            "ix_recommendation_runs_event_newest",
+            "event_id",
+            text("created_at DESC"),
+            "id",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(ForeignKey("events.id"))
+    event_version: Mapped[int] = mapped_column(BigInteger)
+    algorithm_version: Mapped[str] = mapped_column(String(64))
+    config_fingerprint: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(10))
+    diagnostics: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    bundles: Mapped[list[RecommendationBundle]] = relationship(
+        lazy="selectin", cascade="all, delete-orphan"
+    )
+
+
+class IdempotencyKeyRecord(Base):
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (
+        CheckConstraint(
+            "(response_status IS NULL AND response_snapshot IS NULL) OR "
+            "(response_status BETWEEN 200 AND 299 AND response_snapshot IS NOT NULL)",
+            name="ck_idempotency_keys_response_state",
+        ),
+        Index("ix_idempotency_keys_expires_at", "expires_at"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    operation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    key: Mapped[UUID] = mapped_column(primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    response_status: Mapped[int | None] = mapped_column(Integer)
+    response_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
