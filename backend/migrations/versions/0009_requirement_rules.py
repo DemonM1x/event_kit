@@ -56,8 +56,10 @@ def upgrade() -> None:
             name="ck_requirement_rules_formula",
         ),
         sa.CheckConstraint(
-            "(formula = 'fixed' AND base_quantity BETWEEN 1 AND 1000 AND divisor IS NULL) OR "
-            "(formula = 'ceil_guests_divisor' AND divisor BETWEEN 1 AND 1000 "
+            "(formula = 'fixed' AND base_quantity IS NOT NULL "
+            "AND base_quantity BETWEEN 1 AND 1000 AND divisor IS NULL) OR "
+            "(formula = 'ceil_guests_divisor' AND divisor IS NOT NULL "
+            "AND divisor BETWEEN 1 AND 1000 "
             "AND (base_quantity IS NULL OR base_quantity = divisor)) OR "
             "(formula IN ('guests', 'ceil_hours') AND base_quantity IS NULL AND divisor IS NULL)",
             name="ck_requirement_rules_quantity_params",

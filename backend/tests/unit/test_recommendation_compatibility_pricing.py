@@ -86,7 +86,13 @@ def make_venue(
         capacity=120,
         price_minor=price_minor,
         price_unit=price_unit,
-        formats=(EventFormat.TALKS, EventFormat.WORKSHOP, EventFormat.BANQUET, EventFormat.PARTY),
+        formats=(
+            EventFormat.TALKS,
+            EventFormat.WORKSHOP,
+            EventFormat.BANQUET,
+            EventFormat.PARTY,
+            EventFormat.NETWORKING,
+        ),
         included_items=included_items,
         power_watts=power_watts,
         external_catering_allowed=external_catering_allowed,
@@ -246,6 +252,7 @@ def test_evaluate_bundle_section_9_6_fixture_exact_totals():
         price_unit=OfferPriceUnit.PERSON,
         quantity_available=100,
         provides=(ItemQuantity(RequirementCode.CATERING, 1),),
+        power_watts=0,
         intervals=avail,
     )
 
@@ -299,6 +306,21 @@ def test_bundle_rejects_cumulative_power_stock_buffers_and_external_catering():
         setup_minutes=45,
     )
 
+    sound = make_offer(
+        provides=(ItemQuantity(RequirementCode.SOUND_SYSTEM, 1),),
+        power_watts=3000,
+        setup_minutes=30,
+    )
+    power_res = evaluate_bundle(
+        event,
+        venue,
+        reqs,
+        (OfferSelection(tables.id, 1), OfferSelection(sound.id, 1)),
+        offers=(tables, sound),
+    )
+    assert power_res.eligible is False
+    assert "POWER_LIMIT_EXCEEDED" in power_res.reason_codes
+
     res = evaluate_bundle(
         event,
         venue,
@@ -307,7 +329,6 @@ def test_bundle_rejects_cumulative_power_stock_buffers_and_external_catering():
         offers=(tables, catering),
     )
     assert res.eligible is False
-    assert "POWER_LIMIT_EXCEEDED" in res.reason_codes
     assert "EXTERNAL_CATERING_FORBIDDEN" in res.reason_codes
     assert "INSUFFICIENT_VENUE_BUFFERS" in res.reason_codes
 
@@ -336,15 +357,24 @@ def test_bundle_rejects_over_budget_stock_and_missing_required():
     assert over_budget.eligible is False
     assert "BUDGET_EXCEEDED" in over_budget.reason_codes
 
-    missing_req = evaluate_bundle(
+    out_of_stock = evaluate_bundle(
         event,
         venue,
         reqs,
         (OfferSelection(mic.id, 2),),
         offers=(mic,),
     )
+    assert out_of_stock.eligible is False
+    assert "INSUFFICIENT_STOCK" in out_of_stock.reason_codes
+
+    missing_req = evaluate_bundle(
+        event,
+        venue,
+        reqs,
+        (OfferSelection(mic.id, 1),),
+        offers=(mic,),
+    )
     assert missing_req.eligible is False
-    assert "INSUFFICIENT_STOCK" in missing_req.reason_codes
     assert "REQUIRED_DEFICIT_UNFULFILLED" in missing_req.reason_codes
 
     with pytest.raises(FrozenInstanceError):

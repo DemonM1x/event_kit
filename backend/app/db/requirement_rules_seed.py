@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import insert, select
@@ -69,7 +70,7 @@ def _canonical_tuple_from_rule(rule: Rule) -> CanonicalRuleTuple:
     )
 
 
-def _canonical_tuple_from_record(row: RequirementRuleRecord) -> CanonicalRuleTuple:
+def _canonical_tuple_from_record(row: Any) -> CanonicalRuleTuple:
     return (
         row.event_type,
         row.format,
@@ -109,16 +110,12 @@ def _expected_rows(rules_config: RulesConfig) -> list[dict[str, object]]:
 
 async def seed_requirement_rules(connection: AsyncConnection, rules_config: RulesConfig) -> None:
     existing = (
-        (
-            await connection.execute(
-                select(RequirementRuleRecord).where(
-                    RequirementRuleRecord.ruleset_version == rules_config.version
-                )
+        await connection.execute(
+            select(RequirementRuleRecord).where(
+                RequirementRuleRecord.ruleset_version == rules_config.version
             )
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     expected = _expected_rows(rules_config)
 
     if existing:
@@ -137,16 +134,12 @@ async def load_requirement_rules(
     connection: AsyncConnection, ruleset_version: int
 ) -> tuple[RequirementRule, ...]:
     rows = (
-        (
-            await connection.execute(
-                select(RequirementRuleRecord).where(
-                    RequirementRuleRecord.ruleset_version == ruleset_version
-                )
+        await connection.execute(
+            select(RequirementRuleRecord).where(
+                RequirementRuleRecord.ruleset_version == ruleset_version
             )
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     result: list[RequirementRule] = []
     for row in rows:
         formula = RuleFormula(row.formula)
