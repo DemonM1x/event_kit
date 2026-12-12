@@ -99,6 +99,25 @@ Production использует `__Secure-eventkit_refresh` с `Path=/api/v1/aut
 | `pytest` | 150 тестов пройдено с PostgreSQL. Включены readiness, серверный E02, проверки ролей, гонки пересекающихся интервалов, откат версии карточки и конкурентный PUT в избранное |
 | `docker compose config --quiet` | Пройдена проверка базовой, debug и тестовой конфигураций. Запуск Compose ограничен доступом к сокету Docker Engine |
 
+## P7 · Мероприятия заказчика
+
+- `createEvent`, `listEvents`, `getEvent` и `updateEvent` работают для роли `customer`. Список содержит только события владельца без `deleted_at` и сортируется по `created_at DESC, id ASC`. Чужие и удалённые события возвращают `404` при чтении или изменении.
+- При записи backend проверяет активность города, наличие его часового пояса в PostgreSQL, допустимость пары типа и формата и окно планирования. `starts_at` и вычисляемый `ends_at` возвращаются в UTC. Смена города сохраняет момент начала. UI преобразует локальное время через часовой пояс выбранного города из `GET /reference`. [OpenAPI](openapi.json) · [Примеры запросов и ответов](examples/)
+- `GET` одного мероприятия возвращает `ETag` с версией. Передавайте его в `If-Match` при PATCH. Успешный PATCH возвращает следующую версию в JSON. При `409 VERSION_CONFLICT` перечитайте мероприятие перед повторным редактированием. Прошедшее событие можно изменить с сохранением начала и длительности.
+- [Миграция 0008](../backend/migrations/versions/0008_events.py) добавляет `events` и `event_requirements`. Явные требования возвращаются в порядке кода. Переданный в PATCH массив заменяет требования атомарно вместе с версией, пустой массив их очищает. Базовые требования рассчитывает движок.
+- Для P8–P12 используйте выборку по владельцу с исключением удалённых. При запуске подбора и создании заявки применяйте `require_future_start`. В P10 сохраняйте `event_version` в запуске и оставляйте историю доступной. В P12 сверяйте версию перед созданием заявки и блокируйте удаление при наличии любого `pending` или `accepted` элемента заявки. Для P12 потребуется выдать runtime-роли право обновлять `events.deleted_at`. [Репозиторий](../backend/app/repositories/events.py) · [Сервис](../backend/app/services/events.py)
+- Применён `fastapi-templates`. Backend публикует обновлённые [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/). Генерация TypeScript и браузерные проверки ожидают bootstrap frontend.
+
+### Проверки P7
+
+| Проверка | Результат |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `mypy app`, `uv lock --check --offline` | Пройдены |
+| `export_openapi --check`, `export_contract_fixtures --check` | Пройдены |
+| `alembic upgrade 0007_favorites`, `alembic upgrade head`, `alembic check` | Пройдены на отдельной PostgreSQL 16.2 в WSL |
+| `pytest` | 183 теста пройдены, включая customer scope, временные границы, конкурентный PATCH и откат версии вместе с требованиями |
+| `docker compose config --quiet` | Базовая, debug и тестовая конфигурации валидны. Запуск Compose блокирует отсутствие доступа к Docker Engine |
+
 ## Передача остальным этапам
 
 - Источник типов — [OpenAPI snapshot](openapi.json), источник примеров для mocks — [JSON fixtures](examples/).

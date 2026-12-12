@@ -8,7 +8,14 @@ from app.core.config import ConfigError, load_runtime_config
 def test_precedence(environment, monkeypatch, tmp_path):
     local = tmp_path / "backend.local.json"
     local.write_text(
-        json.dumps({"auth": {"access_ttl_seconds": 700}, "log_level": "WARNING"}), encoding="utf-8"
+        json.dumps(
+            {
+                "auth": {"access_ttl_seconds": 700},
+                "events": {"max_start_days": 90},
+                "log_level": "WARNING",
+            }
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setenv("BACKEND_CONFIG_LOCAL_PATH", str(local))
     monkeypatch.setenv("ACCESS_TTL_SECONDS", "650")
@@ -16,6 +23,7 @@ def test_precedence(environment, monkeypatch, tmp_path):
     assert config.backend.auth.access_ttl_seconds == 650
     assert config.backend.log_level == "WARNING"
     assert config.backend.auth.refresh_ttl_seconds == 604800
+    assert config.backend.events.max_start_days == 90
     assert config.engine.rules_version == config.rules.version
 
 
@@ -49,6 +57,9 @@ def test_fail_safe(environment, monkeypatch, key, value):
         '{"pool":{"size":0}}',
         '{"pool":{"size":1,"size":2}}',
         '{"pool":{"acquire_timeout_seconds":NaN}}',
+        '{"events":{"max_start_days":366}}',
+        '{"events":{"max_start_days":0}}',
+        '{"events":{"max_start_days":"90"}}',
         '{"sensitive_unknown":3}',
         '{"schema_version":2}',
     ],

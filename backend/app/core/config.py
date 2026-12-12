@@ -92,12 +92,17 @@ class RateConfig(ConfigModel):
     telemetry_visitor: Rate
 
 
+class EventConfig(ConfigModel):
+    max_start_days: Annotated[int, Field(ge=1, le=365)]
+
+
 class BackendConfig(ConfigModel):
     schema_version: Literal[1]
     pool: PoolConfig
     http: HttpConfig
     auth: AuthConfig
     rate: RateConfig
+    events: EventConfig
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
     @model_validator(mode="after")

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
-from app.api.v1.routers import auth, availability, catalog, seller
+from app.api.v1.routers import auth, availability, catalog, events, seller
 from app.api.v1.routers.health import router as health_router
 from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
@@ -73,6 +73,10 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "listFavorites": catalog.list_favorites,
     "addFavorite": catalog.add_favorite,
     "removeFavorite": catalog.remove_favorite,
+    "createEvent": events.create_event,
+    "listEvents": events.list_events,
+    "getEvent": events.get_event,
+    "updateEvent": events.update_event,
 }
 
 

@@ -6,7 +6,7 @@
   "ends_at": "2027-03-15T15:00:00Z",
   "event_type": "conference",
   "format": "talks",
-  "guests_count": 70,
+  "guests_count": 72,
   "id": "10000000-0000-4000-8000-000000000006",
   "requirements": [
     {
@@ -16,6 +16,6 @@
   ],
   "starts_at": "2027-03-15T07:00:00Z",
   "title": "Планирование мероприятия",
-  "updated_at": "2027-03-01T10:00:00Z",
-  "version": 1
+  "updated_at": "2027-03-01T10:01:00Z",
+  "version": 2
 }

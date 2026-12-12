@@ -19,7 +19,7 @@ def owned[T: Base](
 
 
 async def require_one[T: Base](session: AsyncSession, statement: Select[tuple[T]]) -> T:
-    row = (await session.scalars(statement)).one_or_none()
+    row = (await session.scalars(statement)).unique().one_or_none()
     if row is None:
         raise AppError(404)
     return row
@@ -72,7 +72,7 @@ async def page_rows[T: Base](
         .limit(pagination.limit)
         .offset(pagination.offset)
     )
-    return (await session.scalars(selected)).all(), total or 0
+    return (await session.scalars(selected)).unique().all(), total or 0
 
 
 def make_page[T](items: list[T], total: int, pagination: Pagination) -> Page[T]:

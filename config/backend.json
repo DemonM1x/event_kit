@@ -45,5 +45,8 @@
     "recommendations_user": 5,
     "telemetry_visitor": 30
   },
+  "events": {
+    "max_start_days": 365
+  },
   "log_level": "INFO"
 }

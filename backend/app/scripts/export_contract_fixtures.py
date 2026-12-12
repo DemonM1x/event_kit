@@ -64,6 +64,10 @@ EXAMPLE_ERRORS = {
     "listFavorites": (401, "UNAUTHENTICATED"),
     "addFavorite": (404, "NOT_FOUND"),
     "removeFavorite": (403, "FORBIDDEN"),
+    "createEvent": (422, "VALIDATION_ERROR"),
+    "listEvents": (401, "UNAUTHENTICATED"),
+    "getEvent": (404, "NOT_FOUND"),
+    "updateEvent": (409, "VERSION_CONFLICT"),
 }
 
 user = {
@@ -483,6 +487,7 @@ def artifacts() -> dict[Path, str]:
                 "updateCompany",
                 "updateVenue",
                 "updateOffer",
+                "updateEvent",
                 "setVenueStatus",
                 "setOfferStatus",
             }:

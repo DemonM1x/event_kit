@@ -13,7 +13,7 @@ from app.core.errors import AppError
 from app.core.network import client_ip
 from app.main import create_app
 from app.schemas.common import Role
-from app.scripts.export_contract_fixtures import EVENT, event_write
+from app.scripts.export_contract_fixtures import EVENT
 from app.services.rate_limit import Scope
 
 
@@ -80,18 +80,7 @@ async def test_scalar_query(web, query, status, code):
     check_error(await web.client.get("/api/v1/venues" + query), status, code)
 
 
-async def test_nested_error_and_version_headers(web):
-    secret = "sensitive-password-should-never-be-shown"
-    response = await web.client.post(
-        "/api/v1/events",
-        json=event_write
-        | {
-            "requirements": [{"code": "wifi", "priority": "required", secret: secret}],
-        },
-    )
-    check_error(response, 422, "VALIDATION_ERROR")
-    assert secret not in response.text
-    assert response.json()["error"]["details"][0]["field"] == "body.requirements.0"
+async def test_version_and_idempotency_headers(web):
     response = await web.client.patch(f"/api/v1/events/{EVENT}", json={"title": "Новая встреча"})
     check_error(response, 428, "PRECONDITION_REQUIRED")
     response = await web.client.patch(

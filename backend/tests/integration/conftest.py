@@ -69,7 +69,7 @@ async def api(postgres):
                 "id"
             ]
 
-        yield SimpleNamespace(client=client, account=account, engine=app.state.engine)
+        yield SimpleNamespace(app=app, client=client, account=account, engine=app.state.engine)
 
 
 @pytest.fixture
