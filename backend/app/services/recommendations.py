@@ -262,7 +262,8 @@ class RecommendationService:
                 ev = evaluate_venue(event_spec, spec, requirements)
                 if ev.eligible:
                     avail_rank = 0 if ev.availability == "available" else 1
-                    eligible_rows.append((avail_rank, ev.venue_cost_minor, str(venue.id), venue, ev))
+                    item = (avail_rank, ev.venue_cost_minor, str(venue.id), venue, ev)
+                    eligible_rows.append(item)
 
             eligible_rows.sort(key=lambda row: (row[0], row[1], row[2]))
             total = len(eligible_rows)
