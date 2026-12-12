@@ -335,39 +335,39 @@ class RecommendationService:
                 await read_session.execute(
                     text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 )
-                    snap_event = await events_repo.get_event(read_session, customer_id, event_id)
-                    require_future_start(
-                        snap_event.starts_at, self.clock(), self.config.backend.events
+                snap_event = await events_repo.get_event(read_session, customer_id, event_id)
+                require_future_start(
+                    snap_event.starts_at, self.clock(), self.config.backend.events
+                )
+                rules = await self._resolve_rules(read_session)
+
+                if body.venue_id is not None:
+                    venue = await rec_repo.published_venue_by_id(read_session, body.venue_id)
+                    snap_venues: Sequence[Venue] = (
+                        [venue] if venue.city_id == snap_event.city_id else []
                     )
-                    rules = await self._resolve_rules(read_session)
-
-                    if body.venue_id is not None:
-                        venue = await rec_repo.published_venue_by_id(read_session, body.venue_id)
-                        snap_venues: Sequence[Venue] = (
-                            [venue] if venue.city_id == snap_event.city_id else []
-                        )
-                    else:
-                        snap_venues = await rec_repo.published_city_venues(
-                            read_session, snap_event.city_id
-                        )
-
-                    snap_offers = await rec_repo.published_city_offers(
+                else:
+                    snap_venues = await rec_repo.published_city_venues(
                         read_session, snap_event.city_id
                     )
-                    v_avail = await rec_repo.venue_availability_map(
-                        read_session, [v.id for v in snap_venues]
-                    )
-                    o_avail = await rec_repo.offer_availability_map(
-                        read_session, [o.id for o in snap_offers]
-                    )
 
-                    event_spec = _event_to_spec(snap_event)
-                    venue_specs = tuple(
-                        _venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues
-                    )
-                    offer_specs = tuple(
-                        _offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers
-                    )
+                snap_offers = await rec_repo.published_city_offers(
+                    read_session, snap_event.city_id
+                )
+                v_avail = await rec_repo.venue_availability_map(
+                    read_session, [v.id for v in snap_venues]
+                )
+                o_avail = await rec_repo.offer_availability_map(
+                    read_session, [o.id for o in snap_offers]
+                )
+
+                event_spec = _event_to_spec(snap_event)
+                venue_specs = tuple(
+                    _venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues
+                )
+                offer_specs = tuple(
+                    _offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers
+                )
 
             algo_version = format_algorithm_version(self.config.engine)
             cfg_fingerprint = compute_config_fingerprint(self.config.engine, self.config.rules)
