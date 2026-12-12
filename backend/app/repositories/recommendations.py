@@ -98,39 +98,28 @@ async def lock_and_verify_listings(
     *,
     venue_versions: dict[UUID, int],
     offer_versions: dict[UUID, int],
-) -> None:
-    """Lock selected venues and offers in sorted UUID order and verify published versions."""
-    for venue_id in sorted(venue_versions, key=str):
-        venue_row = (
-            await session.scalars(
-                select(Venue)
-                .where(Venue.id == venue_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        ).one_or_none()
-        if (
-            venue_row is None
-            or venue_row.status != ListingStatus.PUBLISHED
-            or venue_row.version != venue_versions[venue_id]
-        ):
-            raise AppError(409, "VERSION_CONFLICT")
-
-    for offer_id in sorted(offer_versions, key=str):
-        offer_row = (
-            await session.scalars(
-                select(Offer)
-                .where(Offer.id == offer_id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        ).one_or_none()
-        if (
-            offer_row is None
-            or offer_row.status != ListingStatus.PUBLISHED
-            or offer_row.version != offer_versions[offer_id]
-        ):
-            raise AppError(409, "VERSION_CONFLICT")
+    conflict_code: str = "VERSION_CONFLICT",
+) -> tuple[dict[UUID, Venue], dict[UUID, Offer]]:
+    """Lock both listing types in one UUID order shared by generation and submission."""
+    versions = {
+        **{(listing_id, "venue"): version for listing_id, version in venue_versions.items()},
+        **{(listing_id, "offer"): version for listing_id, version in offer_versions.items()},
+    }
+    venues: dict[UUID, Venue] = {}
+    offers: dict[UUID, Offer] = {}
+    for (listing_id, listing_type), version in sorted(versions.items()):
+        row: Venue | Offer | None
+        if listing_type == "venue":
+            row = await session.get(Venue, listing_id, with_for_update=True, populate_existing=True)
+        else:
+            row = await session.get(Offer, listing_id, with_for_update=True, populate_existing=True)
+        if row is None or row.status != ListingStatus.PUBLISHED or row.version != version:
+            raise AppError(409, conflict_code)
+        if isinstance(row, Venue):
+            venues[listing_id] = row
+        else:
+            offers[listing_id] = row
+    return venues, offers
 
 
 def add_recommendation_run(

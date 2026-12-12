@@ -414,7 +414,9 @@ async def test_company_shrink_serializes_with_listing_writes(
     try:
         async with sessions.begin() as session:
             await session.scalar(
-                select(Company.id).where(Company.id == UUID(owner["id"])).with_for_update()
+                select(Company.id)
+                .where(Company.id == UUID(owner["id"]))
+                .with_for_update(key_share=True)
             )
             locker_pid = await session.scalar(text("SELECT pg_backend_pid()"))
             async with engine.connect() as observer, asyncio.timeout(3):
@@ -425,7 +427,7 @@ async def test_company_shrink_serializes_with_listing_writes(
                         blocked = await observer.scalar(
                             text(
                                 "SELECT count(*) FROM pg_stat_activity "
-                                "WHERE usename = current_user AND query LIKE '%FOR UPDATE%' "
+                                "WHERE usename = current_user "
                                 "AND query LIKE '%companies%' "
                                 "AND (CAST(:locker_pid AS integer) = ANY(pg_blocking_pids(pid)) "
                                 "OR EXISTS (SELECT FROM unnest(pg_blocking_pids(pid)) AS b(pid) "

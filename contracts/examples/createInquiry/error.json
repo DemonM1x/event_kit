@@ -1,8 +1,8 @@
 {
   "error": {
-    "code": "SERVICE_UNAVAILABLE",
+    "code": "STALE_RECOMMENDATION",
     "details": [],
-    "message": "Сервис временно недоступен",
+    "message": "Подбор устарел. Пересчитайте комплект и отправьте заявку снова",
     "request_id": "10000000-0000-4000-8000-000000000013"
   }
 }

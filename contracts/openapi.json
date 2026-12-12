@@ -6386,7 +6386,6 @@
     },
     "/api/v1/events/{event_id}/inquiries": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createInquiry",
         "parameters": [
           {
@@ -6757,7 +6756,7 @@
         "x-eventkit-consumer": "inquiries/Submit",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P11",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -9466,7 +9465,6 @@
     },
     "/api/v1/inquiries": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listInquiries",
         "parameters": [
           {
@@ -9794,13 +9792,12 @@
         "x-eventkit-consumer": "inquiries/History",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P11",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/inquiries/{inquiry_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getInquiry",
         "parameters": [
           {
@@ -10131,7 +10128,7 @@
         "x-eventkit-consumer": "inquiries/Detail",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P11",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },

@@ -43,7 +43,10 @@ async def get_company(
     if company_id is not None:
         statement = statement.where(Company.id == company_id)
     if lock:
-        statement = statement.with_for_update().execution_options(populate_existing=True)
+        # Serialize company/listing writers while allowing inquiry item FK checks.
+        statement = statement.with_for_update(key_share=True).execution_options(
+            populate_existing=True
+        )
     return await require_one(session, statement)
 
 

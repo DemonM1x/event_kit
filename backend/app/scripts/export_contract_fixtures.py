@@ -68,6 +68,9 @@ EXAMPLE_ERRORS = {
     "listEvents": (401, "UNAUTHENTICATED"),
     "getEvent": (404, "NOT_FOUND"),
     "updateEvent": (409, "VERSION_CONFLICT"),
+    "createInquiry": (409, "STALE_RECOMMENDATION"),
+    "listInquiries": (401, "UNAUTHENTICATED"),
+    "getInquiry": (404, "NOT_FOUND"),
 }
 
 user = {

@@ -10,7 +10,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
-from app.api.v1.routers import auth, availability, catalog, events, recommendations, seller
+from app.api.v1.routers import (
+    auth,
+    availability,
+    catalog,
+    events,
+    inquiries,
+    recommendations,
+    seller,
+)
 from app.api.v1.routers.health import router as health_router
 from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
@@ -83,6 +91,9 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "generateRecommendations": recommendations.generate_recommendations,
     "listRecommendationRuns": recommendations.list_recommendation_runs,
     "getRecommendationRun": recommendations.get_recommendation_run,
+    "createInquiry": inquiries.create_inquiry,
+    "listInquiries": inquiries.list_inquiries,
+    "getInquiry": inquiries.get_inquiry,
 }
 
 

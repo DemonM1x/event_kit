@@ -13,6 +13,7 @@ from app.db.models import (  # noqa: F401
     catalog,
     events,
     favorites,
+    inquiries,
     rate_limit,
     seller,
 )

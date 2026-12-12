@@ -21,8 +21,12 @@ from app.schemas.filters import Pagination
 from app.services.seller import advance_version, check_version, validated_write
 
 
+def is_future_start(starts_at: datetime, now: datetime, config: EventConfig) -> bool:
+    return now < starts_at <= now + timedelta(days=config.max_start_days)
+
+
 def require_future_start(starts_at: datetime, now: datetime, config: EventConfig) -> None:
-    if not now < starts_at <= now + timedelta(days=config.max_start_days):
+    if not is_future_start(starts_at, now, config):
         raise AppError(
             422,
             details=[

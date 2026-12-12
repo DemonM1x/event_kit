@@ -48,6 +48,9 @@ from app.recommendation_engine.types import (
     VenueRequirementBreakdown,
     VenueSpec,
 )
+from app.recommendation_engine.types import (
+    CostLine as EngineCostLine,
+)
 from app.repositories import catalog as catalog_repo
 from app.repositories import events as events_repo
 from app.repositories import recommendations as rec_repo
@@ -86,7 +89,7 @@ def _to_intervals(rows: Sequence[AvailabilityIntervalRow]) -> tuple[Availability
     )
 
 
-def _event_to_spec(event: Event) -> EventSpec:
+def event_to_spec(event: Event) -> EventSpec:
     return EventSpec(
         id=event.id,
         city_id=event.city_id,
@@ -107,7 +110,7 @@ def _event_to_spec(event: Event) -> EventSpec:
     )
 
 
-def _venue_to_spec(venue: Venue, intervals: Sequence[AvailabilityIntervalRow]) -> VenueSpec:
+def venue_to_spec(venue: Venue, intervals: Sequence[AvailabilityIntervalRow]) -> VenueSpec:
     return VenueSpec(
         id=venue.id,
         company_id=venue.company_id,
@@ -131,7 +134,7 @@ def _venue_to_spec(venue: Venue, intervals: Sequence[AvailabilityIntervalRow]) -
     )
 
 
-def _offer_to_spec(offer: Offer, intervals: Sequence[AvailabilityIntervalRow]) -> OfferSpec:
+def offer_to_spec(offer: Offer, intervals: Sequence[AvailabilityIntervalRow]) -> OfferSpec:
     return OfferSpec(
         id=offer.id,
         company_id=offer.company_id,
@@ -179,6 +182,32 @@ def _rules_from_records(records: Sequence[RequirementRuleRecord]) -> tuple[Requi
             )
         )
     return tuple(result)
+
+
+async def resolve_rules(
+    session: AsyncSession, config: RuntimeConfig
+) -> tuple[RequirementRule, ...]:
+    records = await rec_repo.load_rules_records(session, config.engine.rules_version)
+    if records:
+        return _rules_from_records(records)
+    return rules_from_config(config.rules)
+
+
+def cost_line_dto(line: EngineCostLine) -> CostLine:
+    return CostLine(
+        listing_type="venue" if line.listing_type == "venue" else "offer",
+        listing_id=line.listing_id,
+        company_id=line.company_id,
+        title=line.title,
+        quantity=line.quantity,
+        price_unit=line.price_unit.value,
+        unit_price_minor=line.unit_price_minor,
+        billing_units=line.billing_units,
+        delivery_minor=line.delivery_minor,
+        total_minor=line.total_minor,
+        coverage=[IncludedItem(code=item.code, quantity=item.quantity) for item in line.coverage],
+        availability=line.availability,
+    )
 
 
 def _requirement_dto(item: VenueRequirementBreakdown) -> RequirementResult:
@@ -236,20 +265,14 @@ class RecommendationService:
         self.semaphore = semaphore
         self.idempotency = IdempotencyService(clock)
 
-    async def _resolve_rules(self, read_session: AsyncSession) -> tuple[RequirementRule, ...]:
-        records = await rec_repo.load_rules_records(read_session, self.config.engine.rules_version)
-        if records:
-            return _rules_from_records(records)
-        return rules_from_config(self.config.rules)
-
     async def list_venue_candidates(
         self, customer_id: UUID, event_id: UUID, query: Pagination
     ) -> Page[VenueCandidate]:
         async with unit_of_work(self.session):
             event = await events_repo.get_event(self.session, customer_id, event_id)
             require_future_start(event.starts_at, self.clock(), self.config.backend.events)
-            rules = await self._resolve_rules(self.session)
-            event_spec = _event_to_spec(event)
+            rules = await resolve_rules(self.session, self.config)
+            event_spec = event_to_spec(event)
             requirements = derive_requirements(event_spec, rules)
 
             venues = await rec_repo.published_city_venues(self.session, event.city_id)
@@ -259,7 +282,7 @@ class RecommendationService:
 
             eligible_rows: list[tuple[int, int, str, Venue, Any]] = []
             for venue in venues:
-                spec = _venue_to_spec(venue, avail_map.get(venue.id, ()))
+                spec = venue_to_spec(venue, avail_map.get(venue.id, ()))
                 ev = evaluate_venue(event_spec, spec, requirements)
                 if ev.eligible:
                     avail_rank = 0 if ev.availability == "available" else 1
@@ -334,7 +357,7 @@ class RecommendationService:
                 await read_session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"))
                 snap_event = await events_repo.get_event(read_session, customer_id, event_id)
                 require_future_start(snap_event.starts_at, self.clock(), self.config.backend.events)
-                rules = await self._resolve_rules(read_session)
+                rules = await resolve_rules(read_session, self.config)
 
                 if body.venue_id is not None:
                     venue = await rec_repo.published_venue_by_id(read_session, body.venue_id)
@@ -354,9 +377,9 @@ class RecommendationService:
                     read_session, [o.id for o in snap_offers]
                 )
 
-                event_spec = _event_to_spec(snap_event)
-                venue_specs = tuple(_venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues)
-                offer_specs = tuple(_offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers)
+                event_spec = event_to_spec(snap_event)
+                venue_specs = tuple(venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues)
+                offer_specs = tuple(offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers)
 
             algo_version = format_algorithm_version(self.config.engine)
             cfg_fingerprint = compute_config_fingerprint(self.config.engine, self.config.rules)
@@ -445,25 +468,7 @@ class RecommendationService:
                             bundle_offer_versions[str(line.listing_id)] = offer_ver_by_id[
                                 line.listing_id
                             ]
-                        line_dtos.append(
-                            CostLine(
-                                listing_type="venue" if line.listing_type == "venue" else "offer",
-                                listing_id=line.listing_id,
-                                company_id=line.company_id,
-                                title=line.title,
-                                quantity=line.quantity,
-                                price_unit=line.price_unit.value,
-                                unit_price_minor=line.unit_price_minor,
-                                billing_units=line.billing_units,
-                                delivery_minor=line.delivery_minor,
-                                total_minor=line.total_minor,
-                                coverage=[
-                                    IncludedItem(code=item.code, quantity=item.quantity)
-                                    for item in line.coverage
-                                ],
-                                availability=line.availability,
-                            )
-                        )
+                        line_dtos.append(cost_line_dto(line))
 
                     b_dto = BundleRead(
                         id=bundle_id,

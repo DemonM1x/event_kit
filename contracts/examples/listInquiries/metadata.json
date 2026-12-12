@@ -2,9 +2,10 @@
   "error": {
     "headers": {
       "Cache-Control": "no-store",
+      "WWW-Authenticate": "Bearer",
       "X-Request-ID": "10000000-0000-4000-8000-000000000013"
     },
-    "status": 503
+    "status": 401
   },
   "request": {
     "headers": {

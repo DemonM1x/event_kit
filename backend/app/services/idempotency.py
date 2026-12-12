@@ -56,6 +56,61 @@ class IdempotencyService:
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
 
+    async def reserve_in_tx(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        operation_id: str,
+        key: UUID,
+        fingerprint: str,
+    ) -> IdempotencyReservation:
+        """Claim a key for work completed in this transaction, replaying a committed result."""
+        now = self.clock()
+        identity = (user_id, operation_id, key)
+        await session.execute(
+            delete(IdempotencyKeyRecord).where(
+                IdempotencyKeyRecord.user_id == user_id,
+                IdempotencyKeyRecord.operation_id == operation_id,
+                IdempotencyKeyRecord.key == key,
+                IdempotencyKeyRecord.expires_at <= now,
+            )
+        )
+        claimed = await session.scalar(
+            insert(IdempotencyKeyRecord)
+            .values(
+                user_id=user_id,
+                operation_id=operation_id,
+                key=key,
+                fingerprint=fingerprint,
+                created_at=now,
+                expires_at=now + IDEMPOTENCY_TTL,
+            )
+            .on_conflict_do_nothing(index_elements=["user_id", "operation_id", "key"])
+            .returning(IdempotencyKeyRecord.key)
+        )
+        if claimed is not None:
+            return IdempotencyReservation(replayed=False)
+
+        # PostgreSQL waits on the conflicting insert. At READ COMMITTED this read can
+        # see the winner's response, including when both requests arrived together.
+        existing = await session.get(IdempotencyKeyRecord, identity)
+        if existing is None:
+            raise AppError(409, "REQUEST_IN_PROGRESS")
+        return self._replay(existing, fingerprint)
+
+    @staticmethod
+    def _replay(existing: IdempotencyKeyRecord, fingerprint: str) -> IdempotencyReservation:
+        if existing.fingerprint != fingerprint:
+            raise AppError(409, "IDEMPOTENCY_CONFLICT")
+        if existing.response_status is None or existing.response_snapshot is None:
+            raise AppError(409, "REQUEST_IN_PROGRESS")
+        return IdempotencyReservation(
+            replayed=True,
+            status=existing.response_status,
+            snapshot=existing.response_snapshot,
+        )
+
     async def reserve(
         self,
         session: AsyncSession,
@@ -93,15 +148,7 @@ class IdempotencyService:
                 )
             ).one_or_none()
             if existing is not None:
-                if existing.fingerprint != fingerprint:
-                    raise AppError(409, "IDEMPOTENCY_CONFLICT")
-                if existing.response_status is not None and existing.response_snapshot is not None:
-                    return IdempotencyReservation(
-                        replayed=True,
-                        status=existing.response_status,
-                        snapshot=existing.response_snapshot,
-                    )
-                raise AppError(409, "REQUEST_IN_PROGRESS")
+                return self._replay(existing, fingerprint)
 
             if single_flight_per_user:
                 in_flight = await session.scalar(

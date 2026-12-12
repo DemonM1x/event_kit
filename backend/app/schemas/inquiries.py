@@ -16,7 +16,7 @@ from app.schemas.common import (
     Text,
     Timestamp,
 )
-from app.schemas.events import CostLine, Guests
+from app.schemas.events import CostLine, EventRead, Guests
 
 Message = Annotated[Multiline, Field(max_length=1000)]
 
@@ -51,6 +51,15 @@ class InquiryRead(DTO):
     total_minor: Money
     currency: Literal["RUB"]
     items: list[InquiryItemRead]
+
+
+class InquiryEventSnapshot(EventRead):
+    schema_version: Literal[1] = 1
+
+
+class InquiryLinesSnapshot(DTO):
+    schema_version: Literal[1] = 1
+    lines: Annotated[list[CostLine], Field(min_length=1)]
 
 
 class EventSummary(DTO):
