@@ -191,7 +191,7 @@ def evaluate_bundle(
     useful_total = _useful_coverage_sum(external_totals, initial_deficits)
     has_surplus = False
 
-    for idx, (selection, offer, _) in enumerate(resolved_selections):
+    for idx, (selection, _offer, _) in enumerate(resolved_selections):
         cov_map = line_coverages[idx]
         if not any(initial_deficits.get(code, 0) > 0 for code in cov_map):
             if "UNNECESSARY_OFFER" not in failure_reasons:

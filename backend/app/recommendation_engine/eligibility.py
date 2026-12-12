@@ -68,11 +68,7 @@ def evaluate_venue(
                 explanations=req.explanations,
             )
         )
-        if (
-            req.code == RequirementCode.WIFI
-            and req.priority == Priority.REQUIRED
-            and missing > 0
-        ):
+        if req.code == RequirementCode.WIFI and req.priority == Priority.REQUIRED and missing > 0:
             reason_codes.append("WIFI_REQUIRED_MISSING")
 
     return VenueEvaluation(
