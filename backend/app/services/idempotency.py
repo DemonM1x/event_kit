@@ -37,7 +37,7 @@ def compute_idempotency_fingerprint(
     scope: dict[str, Any],
     payload: dict[str, Any],
 ) -> str:
-    """Compute canonical SHA-256 fingerprint scoped by user, operation, resource IDs, and body."""
+    """Compute canonical SHA-256 fingerprint for user, operation, scope, and payload."""
     canonical = json.dumps(
         {
             "user_id": str(user_id),

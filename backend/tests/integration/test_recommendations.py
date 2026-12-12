@@ -244,7 +244,8 @@ async def test_venue_candidates_ordering_and_access_control(api, cities, migrati
     assert payload["items"][0]["availability"] == "available"
     assert payload["items"][1]["availability"] == "unknown"
 
-    missing_codes = {m["code"]: m["quantity_missing"] for m in payload["items"][0]["missing_requirements"]}
+    missing_items = payload["items"][0]["missing_requirements"]
+    missing_codes = {m["code"]: m["quantity_missing"] for m in missing_items}
     assert missing_codes == {
         "microphone": 1,
         "sound_system": 1,
@@ -373,7 +374,9 @@ async def test_generate_recommendations_golden_history_and_idempotency(
     assert replay.json() == run
 
     # Same UUID key for another customer is isolated
-    other_event_id = await create_customer_event(api, other_headers, city_id, budget_minor=100_000)
+    other_event_id = await create_customer_event(
+        api, other_headers, city_id, budget_minor=100_000
+    )
     no_match = await api.client.post(
         f"/api/v1/events/{other_event_id}/recommendation-runs",
         json={"max_bundles": 3},

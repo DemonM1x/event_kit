@@ -337,7 +337,7 @@ class RecommendationService:
             return RecommendationRunRead.model_validate(reservation.snapshot)
 
         try:
-            # Read consistent snapshot in REPEATABLE READ and close DB transaction before CPU.
+            # Read consistent snapshot in REPEATABLE READ and finish transaction before CPU.
             async with self.sessions() as read_session:
                 await read_session.connection(
                     execution_options={"isolation_level": "REPEATABLE READ"}
