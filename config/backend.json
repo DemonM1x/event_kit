@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "pool": {
+    "size": 5,
+    "max_overflow": 5,
+    "acquire_timeout_seconds": 2,
+    "connect_timeout_seconds": 3,
+    "statement_timeout_ms": 5000
+  },
+  "http": {
+    "body_bytes": 65536,
+    "query_bytes": 4096,
+    "deadline_seconds": 10,
+    "health_timeout_seconds": 2
+  },
+  "auth": {
+    "access_ttl_seconds": 900,
+    "refresh_ttl_seconds": 604800,
+    "session_ttl_seconds": 2592000,
+    "csrf_ttl_seconds": 3600,
+    "jwt_leeway_seconds": 30,
+    "argon_memory_kib": 65536,
+    "argon_time_cost": 3,
+    "argon_parallelism": 1,
+    "max_parallel_hashes": 2,
+    "cookies": {
+      "secure": true,
+      "refresh_name": "__Secure-eventkit_refresh",
+      "dev_refresh_name": "eventkit_dev_refresh",
+      "csrf_name": "__Host-eventkit_csrf",
+      "dev_csrf_name": "eventkit_dev_csrf",
+      "context_name": "__Host-eventkit_csrf_context",
+      "dev_context_name": "eventkit_dev_csrf_context"
+    }
+  },
+  "rate": {
+    "window_seconds": 60,
+    "api_ip": 120,
+    "api_user": 120,
+    "login_ip": 10,
+    "login_account": 5,
+    "register_ip": 5,
+    "refresh_ip": 20,
+    "refresh_session": 10,
+    "recommendations_user": 5,
+    "telemetry_visitor": 30
+  },
+  "log_level": "INFO"
+}

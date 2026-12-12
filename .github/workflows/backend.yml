@@ -1,0 +1,80 @@
+name: Backend
+
+on:
+  push:
+    paths: &paths
+      - "backend/**"
+      - "config/**"
+      - "contracts/**"
+      - "infra/**"
+      - "compose*.yaml"
+      - ".env.example"
+      - ".github/workflows/backend.yml"
+      - "ARCHITECTURE.md"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare disposable credentials
+        shell: bash
+        run: |
+          umask 077
+          mkdir secrets
+          for role in jwt csrf rate_limit; do
+            openssl rand -base64 32 | tr '+/' '-_' > "secrets/$role"
+            chmod 644 "secrets/$role"
+          done
+          bootstrap=$(openssl rand -hex 32)
+          migrate=$(openssl rand -hex 32)
+          runtime=$(openssl rand -hex 32)
+          sed -E '/^(POSTGRES_DB|POSTGRES_PASSWORD|EVENTKIT_MIGRATION_PASSWORD|EVENTKIT_RUNTIME_PASSWORD|DATABASE_URL|MIGRATION_DATABASE_URL)=/d' .env.example > .env.test
+          cat >> .env.test <<EOF
+          POSTGRES_DB=eventkit_test
+          POSTGRES_PASSWORD=$bootstrap
+          EVENTKIT_MIGRATION_PASSWORD=$migrate
+          EVENTKIT_RUNTIME_PASSWORD=$runtime
+          DATABASE_URL=postgresql+asyncpg://eventkit_runtime:$runtime@db:5432/eventkit_test
+          MIGRATION_DATABASE_URL=postgresql+asyncpg://eventkit_migrator:$migrate@db:5432/eventkit_test
+          EOF
+      - name: Validate, build and migrate isolated database
+        shell: bash
+        run: |
+          dc=(docker compose --env-file .env.test -p eventkit-ci -f compose.yaml -f compose.test.yaml)
+          "${dc[@]}" config --quiet
+          "${dc[@]}" build migrate backend
+          "${dc[@]}" up -d --wait db
+          "${dc[@]}" run --rm --no-deps migrate alembic upgrade 0001_baseline
+          "${dc[@]}" run --rm --no-deps migrate alembic upgrade head
+          "${dc[@]}" run --rm --no-deps migrate alembic check
+      - name: Backend checks
+        shell: bash
+        run: |
+          dc=(docker compose --env-file .env.test -p eventkit-ci -f compose.yaml -f compose.test.yaml)
+          "${dc[@]}" run --rm --no-deps backend ruff check .
+          "${dc[@]}" run --rm --no-deps backend ruff format --check .
+          "${dc[@]}" run --rm --no-deps backend mypy app
+          "${dc[@]}" run --rm --no-deps backend python -m pytest
+          "${dc[@]}" run --rm --no-deps backend python -m app.scripts.export_openapi --check
+          "${dc[@]}" run --rm --no-deps backend python -m app.scripts.export_contract_fixtures --check
+      - name: Check runtime Compose readiness
+        shell: bash
+        run: |
+          dc=(docker compose --env-file .env.test -p eventkit-smoke)
+          "${dc[@]}" config --quiet
+          "${dc[@]}" up --build --wait --wait-timeout 120 db migrate backend
+          "${dc[@]}" exec -T backend python -m app.scripts.check_ready
+      - name: Stop Compose projects
+        if: always()
+        run: |
+          if [ -f .env.test ]; then
+            docker compose --env-file .env.test -p eventkit-ci -f compose.yaml -f compose.test.yaml down
+            docker compose --env-file .env.test -p eventkit-smoke down
+          fi

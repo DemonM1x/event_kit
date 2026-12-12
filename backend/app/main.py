@@ -1,0 +1,123 @@
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from html import escape
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse
+from starlette.exceptions import HTTPException
+
+from app.api.v1.routers.health import router as health_router
+from app.api.v1.routers.planned import ROUTES, planned_router
+from app.core.clock import Clock, utc_now
+from app.core.config import RuntimeConfig, load_runtime_config
+from app.core.errors import AppError, domain_error, http_error, validation_error
+from app.core.http import RequestMiddleware
+from app.core.logging import configure_logging
+from app.db.session import migration_heads, runtime_engine, session_factory
+from app.services.rate_limit import PostgresRateLimiter
+
+SECURITY_SCHEMES = {
+    "HTTPBearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+    "CsrfHeader": {"type": "apiKey", "in": "header", "name": "X-CSRF-Token"},
+    "CsrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-eventkit_csrf",
+        "description": "Development HTTP uses eventkit_dev_csrf. The signed anonymous context "
+        "cookie is required when the CSRF token is bound to an anonymous context.",
+    },
+    "RefreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-eventkit_refresh",
+        "description": "Development HTTP uses eventkit_dev_refresh. HttpOnly, SameSite=Strict, "
+        "Path=/api/v1/auth and no Domain.",
+    },
+}
+
+
+def create_contract_app(
+    *,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
+    dev_docs: bool = False,
+) -> FastAPI:
+    app = FastAPI(
+        title="EventKit API",
+        version="0.1.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if dev_docs else None,
+        redirect_slashes=False,
+        lifespan=lifespan,
+    )
+    app.include_router(health_router)
+    app.include_router(planned_router())
+    app.add_exception_handler(AppError, domain_error)  # type: ignore[arg-type]
+    app.add_exception_handler(HTTPException, http_error)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, validation_error)  # type: ignore[arg-type]
+
+    generate = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        schema = generate()
+        schema.setdefault("components", {}).setdefault("securitySchemes", {}).update(
+            SECURITY_SCHEMES
+        )
+        return schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
+    if dev_docs:
+
+        @app.get("/docs", include_in_schema=False, response_class=HTMLResponse)
+        async def docs() -> str:
+            rows = "".join(
+                f"<li><code>{escape(route.method)} /api/v1{escape(route.path)}</code> "
+                f"{escape(route.operation_id)} (planned)</li>"
+                for route in ROUTES
+            )
+            return (
+                "<!doctype html><html lang='en'><meta charset='utf-8'><title>EventKit API</title>"
+                "<h1>EventKit API</h1><p><a href='/openapi.json'>OpenAPI JSON</a></p>"
+                "<h2>Health</h2><ul><li>GET /health/live</li><li>GET /health/ready</li></ul>"
+                f"<h2>Business operations</h2><ul>{rows}</ul></html>"
+            )
+
+    return app
+
+
+def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        heads = migration_heads()
+        if not heads:
+            raise RuntimeError("EventKit migration head is missing")
+        engine = runtime_engine(config.database_url, config.backend.pool)
+        try:
+            sessions = session_factory(engine)
+            app.state.migration_heads = heads
+            app.state.engine = engine
+            app.state.sessions = sessions
+            app.state.limiter = PostgresRateLimiter(
+                sessions,
+                config.backend.rate,
+                config.rate_limit_secret.get_secret_value(),
+                clock,
+            )
+            yield
+        finally:
+            app.state.engine = None
+            await engine.dispose()
+
+    app = create_contract_app(lifespan=lifespan, dev_docs=config.environment == "development")
+    app.state.config = config
+    app.state.clock = clock
+    app.add_middleware(RequestMiddleware, config=config)
+    return app
+
+
+def create_runtime_app() -> FastAPI:
+    config = load_runtime_config()
+    configure_logging(config.backend.log_level)
+    return create_app(config)

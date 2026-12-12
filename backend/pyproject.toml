@@ -1,0 +1,45 @@
+[project]
+name = "eventkit-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.128.0",
+  "uvicorn[standard]==0.40.0",
+  "pydantic==2.12.5",
+  "pydantic-settings==2.12.0",
+  "sqlalchemy[asyncio]==2.0.46",
+  "asyncpg==0.31.0",
+  "alembic==1.18.1",
+  "pyjwt==2.12.0",
+  "pwdlib[argon2]==0.3.0",
+  "email-validator==2.3.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.0.2",
+  "pytest-asyncio==1.3.0",
+  "httpx==0.28.1",
+  "ruff==0.15.0",
+  "mypy==1.19.1",
+  "jsonschema==4.26.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["postgres: requires an isolated migrated PostgreSQL instance"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]

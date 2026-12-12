@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "defaults": [
+    {"code": "chairs", "formula": "guests", "base_quantity": null},
+    {"code": "tables", "formula": "ceil_guests_divisor", "base_quantity": 6},
+    {"code": "projector", "formula": "fixed", "base_quantity": 1},
+    {"code": "screen", "formula": "fixed", "base_quantity": 1},
+    {"code": "microphone", "formula": "fixed", "base_quantity": 1},
+    {"code": "sound_system", "formula": "fixed", "base_quantity": 1},
+    {"code": "wifi", "formula": "fixed", "base_quantity": 1},
+    {"code": "catering", "formula": "guests", "base_quantity": null},
+    {"code": "video_recording", "formula": "ceil_hours", "base_quantity": null},
+    {"code": "lighting", "formula": "fixed", "base_quantity": 1}
+  ],
+  "rules": [
+    {
+      "event_type": null,
+      "format": null,
+      "code": "chairs",
+      "formula": "guests",
+      "base_quantity": null,
+      "priority": "required",
+      "reason_code": "BASE_SEATING",
+      "explanation": "Нужны места для всех гостей"
+    },
+    {
+      "event_type": "conference",
+      "format": null,
+      "code": "wifi",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CONFERENCE_WIFI",
+      "explanation": "Нужен Wi-Fi для участников"
+    },
+    {
+      "event_type": "conference",
+      "format": null,
+      "code": "projector",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CONFERENCE_SLIDES",
+      "explanation": "Нужна проекция для презентаций"
+    },
+    {
+      "event_type": "conference",
+      "format": null,
+      "code": "screen",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CONFERENCE_SCREEN",
+      "explanation": "Нужен экран для презентаций"
+    },
+    {
+      "event_type": "conference",
+      "format": null,
+      "code": "microphone",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CONFERENCE_SPEECH",
+      "explanation": "Нужен микрофон для выступлений"
+    },
+    {
+      "event_type": "conference",
+      "format": null,
+      "code": "sound_system",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CONFERENCE_AUDIO",
+      "explanation": "Нужна звуковая система"
+    },
+    {
+      "event_type": "conference",
+      "format": "talks",
+      "code": "microphone",
+      "formula": "fixed",
+      "base_quantity": 2,
+      "priority": "required",
+      "reason_code": "TALKS_QA",
+      "explanation": "Два микрофона нужны для выступлений и вопросов из зала"
+    },
+    {
+      "event_type": "conference",
+      "format": "talks",
+      "code": "catering",
+      "formula": "guests",
+      "base_quantity": null,
+      "priority": "optional",
+      "reason_code": "TALKS_BREAK",
+      "explanation": "Кейтеринг для перерыва"
+    },
+    {
+      "event_type": "conference",
+      "format": "workshop",
+      "code": "tables",
+      "formula": "ceil_guests_divisor",
+      "base_quantity": 6,
+      "priority": "required",
+      "reason_code": "WORKSHOP_TABLES",
+      "explanation": "Нужны рабочие столы"
+    },
+    {
+      "event_type": "birthday",
+      "format": null,
+      "code": "sound_system",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "optional",
+      "reason_code": "BIRTHDAY_AUDIO",
+      "explanation": "Звуковая система для праздника"
+    },
+    {
+      "event_type": "birthday",
+      "format": null,
+      "code": "catering",
+      "formula": "guests",
+      "base_quantity": null,
+      "priority": "optional",
+      "reason_code": "BIRTHDAY_CATERING",
+      "explanation": "Кейтеринг для гостей"
+    },
+    {
+      "event_type": "corporate",
+      "format": null,
+      "code": "sound_system",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "required",
+      "reason_code": "CORPORATE_AUDIO",
+      "explanation": "Нужна звуковая система"
+    },
+    {
+      "event_type": "corporate",
+      "format": null,
+      "code": "microphone",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "optional",
+      "reason_code": "CORPORATE_SPEECH",
+      "explanation": "Микрофон для выступлений"
+    },
+    {
+      "event_type": null,
+      "format": "banquet",
+      "code": "tables",
+      "formula": "ceil_guests_divisor",
+      "base_quantity": 6,
+      "priority": "required",
+      "reason_code": "BANQUET_TABLES",
+      "explanation": "Нужны столы для банкета"
+    },
+    {
+      "event_type": null,
+      "format": "banquet",
+      "code": "catering",
+      "formula": "guests",
+      "base_quantity": null,
+      "priority": "required",
+      "reason_code": "BANQUET_CATERING",
+      "explanation": "Нужен кейтеринг для всех гостей"
+    },
+    {
+      "event_type": null,
+      "format": "party",
+      "code": "lighting",
+      "formula": "fixed",
+      "base_quantity": 1,
+      "priority": "optional",
+      "reason_code": "PARTY_LIGHTING",
+      "explanation": "Освещение для вечеринки"
+    }
+  ]
+}

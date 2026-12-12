@@ -1,0 +1,22 @@
+{
+  "category": "av",
+  "city_ids": [
+    "10000000-0000-4000-8000-000000000001"
+  ],
+  "delivery_minor": 0,
+  "description": "Прокат оборудования",
+  "kind": "product",
+  "power_watts": 0,
+  "price_minor": 250000,
+  "price_unit": "item",
+  "provides": [
+    {
+      "code": "microphone",
+      "quantity": 1
+    }
+  ],
+  "quantity_available": 10,
+  "setup_minutes": 0,
+  "teardown_minutes": 0,
+  "title": "Микрофон"
+}

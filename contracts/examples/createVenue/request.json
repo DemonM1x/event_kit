@@ -1,0 +1,23 @@
+{
+  "address": "Москва, Примерная 1",
+  "capacity": 100,
+  "city_id": "10000000-0000-4000-8000-000000000001",
+  "description": "Конференц-зал",
+  "external_catering_allowed": true,
+  "formats": [
+    "talks",
+    "workshop"
+  ],
+  "included_items": [
+    {
+      "code": "chairs",
+      "quantity": 100
+    }
+  ],
+  "power_watts": 5000,
+  "price_minor": 8000000,
+  "price_unit": "day",
+  "setup_buffer_minutes": 60,
+  "teardown_buffer_minutes": 30,
+  "title": "Зал для конференций"
+}

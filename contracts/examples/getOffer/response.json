@@ -1,0 +1,35 @@
+{
+  "category": "av",
+  "city_ids": [
+    "10000000-0000-4000-8000-000000000001"
+  ],
+  "company": {
+    "city_ids": [
+      "10000000-0000-4000-8000-000000000001"
+    ],
+    "description": "Площадка и услуги",
+    "id": "10000000-0000-4000-8000-000000000003",
+    "name": "Пример компании"
+  },
+  "created_at": "2027-03-01T10:00:00Z",
+  "delivery_minor": 0,
+  "description": "Прокат оборудования",
+  "id": "10000000-0000-4000-8000-000000000005",
+  "kind": "product",
+  "power_watts": 0,
+  "price_minor": 250000,
+  "price_unit": "item",
+  "provides": [
+    {
+      "code": "microphone",
+      "quantity": 1
+    }
+  ],
+  "quantity_available": 10,
+  "setup_minutes": 0,
+  "status": "published",
+  "teardown_minutes": 0,
+  "title": "Микрофон",
+  "updated_at": "2027-03-01T10:00:00Z",
+  "version": 1
+}

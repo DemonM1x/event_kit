@@ -1,0 +1,42 @@
+{
+  "bundle_id": "10000000-0000-4000-8000-000000000008",
+  "created_at": "2027-03-01T10:00:00Z",
+  "currency": "RUB",
+  "event_id": "10000000-0000-4000-8000-000000000006",
+  "id": "10000000-0000-4000-8000-000000000009",
+  "items": [
+    {
+      "company_id": "10000000-0000-4000-8000-000000000003",
+      "id": "10000000-0000-4000-8000-000000000010",
+      "lines": [
+        {
+          "availability": "available",
+          "billing_units": 1,
+          "company_id": "10000000-0000-4000-8000-000000000003",
+          "coverage": [
+            {
+              "code": "chairs",
+              "quantity": 100
+            }
+          ],
+          "delivery_minor": 0,
+          "listing_id": "10000000-0000-4000-8000-000000000004",
+          "listing_type": "venue",
+          "price_unit": "day",
+          "quantity": 1,
+          "title": "Зал для конференций",
+          "total_minor": 8000000,
+          "unit_price_minor": 8000000
+        }
+      ],
+      "response_message": null,
+      "status": "cancelled",
+      "updated_at": "2027-03-01T10:00:00Z",
+      "version": 2
+    }
+  ],
+  "status": "cancelled",
+  "total_minor": 8000000,
+  "updated_at": "2027-03-01T10:00:00Z",
+  "version": 2
+}

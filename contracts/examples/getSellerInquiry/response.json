@@ -1,0 +1,41 @@
+{
+  "company_id": "10000000-0000-4000-8000-000000000003",
+  "contact_email": "irina@example.com",
+  "contact_name": "Ирина Пример",
+  "contact_phone": null,
+  "event_summary": {
+    "city_id": "10000000-0000-4000-8000-000000000001",
+    "ends_at": "2027-03-15T15:00:00Z",
+    "guests_count": 70,
+    "starts_at": "2027-03-15T07:00:00Z",
+    "title": "Планирование мероприятия"
+  },
+  "id": "10000000-0000-4000-8000-000000000010",
+  "inquiry_id": "10000000-0000-4000-8000-000000000009",
+  "lines": [
+    {
+      "availability": "available",
+      "billing_units": 1,
+      "company_id": "10000000-0000-4000-8000-000000000003",
+      "coverage": [
+        {
+          "code": "chairs",
+          "quantity": 100
+        }
+      ],
+      "delivery_minor": 0,
+      "listing_id": "10000000-0000-4000-8000-000000000004",
+      "listing_type": "venue",
+      "price_unit": "day",
+      "quantity": 1,
+      "title": "Зал для конференций",
+      "total_minor": 8000000,
+      "unit_price_minor": 8000000
+    }
+  ],
+  "message": "Уточните доступность, пожалуйста.",
+  "response_message": null,
+  "status": "pending",
+  "updated_at": "2027-03-01T10:00:00Z",
+  "version": 1
+}

@@ -1,0 +1,41 @@
+import asyncio
+
+from alembic import context
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.core.config import ConfigError, load_migration_dsn
+from app.db.models.rate_limit import RateLimitBucket
+
+target_metadata = RateLimitBucket.metadata
+
+
+def run_migrations(connection: Connection) -> None:
+    context.configure(connection=connection, target_metadata=target_metadata)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+async def run_online() -> None:
+    engine = create_async_engine(
+        load_migration_dsn().get_secret_value(), poolclass=pool.NullPool, hide_parameters=True
+    )
+    try:
+        async with engine.connect() as connection:
+            await connection.run_sync(run_migrations)
+    finally:
+        await engine.dispose()
+
+
+if context.is_offline_mode():
+    context.configure(dialect_name="postgresql", target_metadata=target_metadata)
+    with context.begin_transaction():
+        context.run_migrations()
+else:
+    try:
+        asyncio.run(run_online())
+    except (ConfigError, SQLAlchemyError, OSError) as exc:
+        # Never pass SQL or input values to diagnostic output.
+        raise SystemExit(f"EventKit migration failed ({type(exc).__name__})") from None

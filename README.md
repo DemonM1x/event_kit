@@ -1,1 +1,98 @@
 # EventKit
+
+Backend P0–P1 содержит FastAPI, PostgreSQL и инфраструктуру HTTP. Работают `GET /health/live` и `GET /health/ready`. Бизнес-операции из §7 описаны в [OpenAPI](contracts/openapi.json) и [реестре](contracts/backend-api.md). Их текущий исполняемый ответ после проверок P1 — `503 SERVICE_UNAVAILABLE`.
+
+## Локальный запуск
+
+Нужны Docker Engine и Docker Compose v2. Скопируйте `.env.example` в `.env`. Заполните `POSTGRES_PASSWORD`, `EVENTKIT_MIGRATION_PASSWORD` и `EVENTKIT_RUNTIME_PASSWORD` разными случайными паролями. Пароли в DSN должны совпадать с паролями ролей. Используйте URL-safe значения или percent-encoding.
+
+| Переменная | Формат |
+|---|---|
+| `DATABASE_URL` | `postgresql+asyncpg://eventkit_runtime:<runtime-password>@db:5432/eventkit` |
+| `MIGRATION_DATABASE_URL` | `postgresql+asyncpg://eventkit_migrator:<migration-password>@db:5432/eventkit` |
+| `*_SECRET_FILE` в `.env` | Пути на хосте. Compose подключает три отдельных файла только к backend. |
+
+Создайте три файла секретов с разными base64url-значениями, каждое из 32 случайных байт или больше. Например, на Linux/macOS с OpenSSL:
+
+```sh
+umask 077
+mkdir -p secrets
+chmod 700 secrets
+for role in jwt csrf rate_limit; do
+  openssl rand -base64 32 | tr '+/' '-_' > "secrets/$role"
+  chmod 644 "secrets/$role"
+done
+```
+
+Закрытый каталог ограничивает доступ с хоста. Файлы должны читаться UID 10001 внутри контейнера. На Windows можно сгенерировать значения через PowerShell или WSL. Оставьте `COOKIE_SECURE=false` только для HTTP development. Порты backend и базы по умолчанию не опубликованы.
+
+```sh
+docker compose config --quiet
+docker compose up --build -d db migrate backend
+docker compose ps -a
+docker compose exec backend python -m app.scripts.check_ready
+docker compose exec backend python -m app.scripts.cleanup_rate_limits
+```
+
+Ожидаемое состояние после старта. `db` и `backend` healthy, `migrate` exited (0). Логи доступны через `docker compose logs backend migrate`. Для CORS и будущего frontend используйте один browser origin. Frontend будет использовать `FRONTEND_PROXY_TARGET=http://backend:8000` в `app_net` и зависимость от healthy backend.
+
+### Диагностический запуск с loopback-портами
+
+```sh
+docker compose -f compose.yaml -f compose.debug.yaml up --build -d
+curl --fail http://localhost:8000/health/live
+curl --fail http://localhost:8000/health/ready
+```
+
+`/docs` и `/openapi.json` доступны в development. HTML-документация работает без внешних ресурсов. `docker compose down` сохраняет данные. Роли создаются при первом запуске пустого volume. При изменении миграций остановите backend, пересоберите runtime-образ, выполните `docker compose run --rm migrate alembic upgrade head`, затем запустите backend и проверьте readiness. При изменении lockfile пересинхронизируйте volume зависимостей со сборкой.
+
+```sh
+docker compose stop backend
+docker compose build migrate backend
+docker compose run --rm --no-deps backend uv sync --offline --frozen --no-dev
+docker compose up -d backend
+```
+
+## Конфигурация
+
+Приоритет значения — явный ENV override, явно подключённый JSON override, основной JSON. Поля JSON валидируются централизованно, конфиги примонтированы read-only. DSN требует явные роль, пароль, host, port и имя БД. Настройки меняются при перезапуске. Обязательные типы и диапазоны JSON описаны в `backend/app/core/config.py` и `backend/app/recommendation_engine/config.py`.
+
+| ENV override | Поле JSON | Допустимо |
+|---|---|---|
+| `BACKEND_CONFIG_LOCAL_PATH` | Путь к override `backend.json` | Путь внутри контейнера, например `/app/config/backend.local.json` |
+| `RECOMMENDATION_CONFIG_LOCAL_PATH` | Путь к override `recommendation.json` | Путь внутри контейнера |
+| `COOKIE_SECURE` | `auth.cookies.secure` | Boolean, false допустим при APP_ENV=development |
+| `LOG_LEVEL` | `log_level` | DEBUG, INFO, WARNING, ERROR |
+| `ACCESS_TTL_SECONDS` | `auth.access_ttl_seconds` | Целое 1…900 с |
+| `REFRESH_TTL_SECONDS` | `auth.refresh_ttl_seconds` | Целое 1…604800 с |
+| `SESSION_TTL_SECONDS` | `auth.session_ttl_seconds` | Целое 1…2592000 с |
+| `RECOMMENDATION_TIMEOUT_SECONDS` | `timeout_seconds` | Число 0 < timeout ≤ 10 с |
+
+`ALLOWED_ORIGINS` принимает JSON-массив точных origins. `TRUSTED_PROXIES` принимает JSON-массив IP/CIDR. Оставляйте `[]`, пока доверенный ingress не настроен. Доверенный прокси должен дописывать адрес фактического клиента в X-Forwarded-For. В production настройте TLS и HSTS на ingress. Backend пишет JSON-логи без адресов, query, тела и токенов. Команду очистки rate buckets можно запускать из штатного cron. Она удаляет завершившиеся окна и пишет число удалённых записей.
+
+## Проверки и передача контракта
+
+### Проверки на хосте из `backend/`
+
+```sh
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy app
+uv run pytest
+uv run python -m app.scripts.export_openapi --check
+uv run python -m app.scripts.export_contract_fixtures --check
+```
+
+Для PostgreSQL тестов создайте отдельный `.env.test` из шаблона, установите `POSTGRES_DB=eventkit_test`, используйте отдельные учётные данные и укажите БД `eventkit_test` в обоих DSN. Тестовый runner получает обе роли выделенной БД для проверки DDL/DML и CAS. Тесты требуют суффикс `_test` в имени базы. Команды запускают отдельный Compose project.
+
+```sh
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml config --quiet
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml build migrate backend
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml up -d --wait db
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml run --rm --no-deps migrate
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml run --rm --no-deps backend
+docker compose -p eventkit-test --env-file .env.test -f compose.yaml -f compose.test.yaml down
+```
+
+При изменении контракта выполните `uv run python -m app.scripts.export_openapi` и `uv run python -m app.scripts.export_contract_fixtures` из `backend/`. Владелец frontend после bootstrap запускает `npm run generate:api` из `frontend/` и берёт примеры для mocks из [contracts/examples](contracts/examples). Текущее состояние и вопросы передачи описаны в [отчёте P0–P1](contracts/backend-progress.md).

@@ -1,0 +1,102 @@
+name: eventkit
+
+x-backend-image: &backend-image
+  image: eventkit-backend:local
+  build:
+    context: ./backend
+    target: runtime
+
+services:
+  db:
+    image: postgres:16.15-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      EVENTKIT_MIGRATION_PASSWORD: ${EVENTKIT_MIGRATION_PASSWORD:?Set EVENTKIT_MIGRATION_PASSWORD}
+      EVENTKIT_RUNTIME_PASSWORD: ${EVENTKIT_RUNTIME_PASSWORD:?Set EVENTKIT_RUNTIME_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [db_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: ${HEALTH_INTERVAL:?Set HEALTH_INTERVAL}
+      timeout: ${HEALTH_TIMEOUT:?Set HEALTH_TIMEOUT}
+      retries: ${HEALTH_RETRIES:?Set HEALTH_RETRIES}
+    cpus: ${POSTGRES_CPUS:?Set POSTGRES_CPUS}
+    mem_limit: ${POSTGRES_MEMORY:?Set POSTGRES_MEMORY}
+
+  migrate:
+    <<: *backend-image
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL}
+    networks: [db_net]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    cpus: ${BACKEND_CPUS:?Set BACKEND_CPUS}
+    mem_limit: ${BACKEND_MEMORY:?Set BACKEND_MEMORY}
+
+  backend:
+    <<: *backend-image
+    environment:
+      APP_ENV: ${APP_ENV:?Set APP_ENV}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?Set TRUSTED_PROXIES}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      BACKEND_CONFIG_PATH: ${BACKEND_CONFIG_PATH:?Set BACKEND_CONFIG_PATH}
+      BACKEND_CONFIG_LOCAL_PATH:
+      RECOMMENDATION_CONFIG_PATH: ${RECOMMENDATION_CONFIG_PATH:?Set RECOMMENDATION_CONFIG_PATH}
+      RECOMMENDATION_CONFIG_LOCAL_PATH:
+      REQUIREMENT_RULES_PATH: ${REQUIREMENT_RULES_PATH:?Set REQUIREMENT_RULES_PATH}
+      JWT_SECRET_FILE: /run/secrets/jwt
+      CSRF_SECRET_FILE: /run/secrets/csrf
+      RATE_LIMIT_SECRET_FILE: /run/secrets/rate_limit
+      COOKIE_SECURE:
+      LOG_LEVEL:
+      ACCESS_TTL_SECONDS:
+      REFRESH_TTL_SECONDS:
+      SESSION_TTL_SECONDS:
+      RECOMMENDATION_TIMEOUT_SECONDS:
+      UVICORN_HOST: 0.0.0.0
+      UVICORN_PORT: "8000"
+    secrets: [jwt, csrf, rate_limit]
+    volumes:
+      - ./config:/app/config:ro
+      - ./backend/app:/app/backend/app:ro
+      - backend_venv:/opt/venv
+    networks: [app_net, db_net]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.scripts.check_ready"]
+      interval: ${HEALTH_INTERVAL:?Set HEALTH_INTERVAL}
+      timeout: ${HEALTH_TIMEOUT:?Set HEALTH_TIMEOUT}
+      retries: ${HEALTH_RETRIES:?Set HEALTH_RETRIES}
+    cpus: ${BACKEND_CPUS:?Set BACKEND_CPUS}
+    mem_limit: ${BACKEND_MEMORY:?Set BACKEND_MEMORY}
+
+networks:
+  app_net:
+    internal: true
+  db_net:
+    internal: true
+
+volumes:
+  postgres_data:
+  backend_venv:
+
+secrets:
+  jwt:
+    file: ${JWT_SECRET_FILE:?Set JWT_SECRET_FILE}
+  csrf:
+    file: ${CSRF_SECRET_FILE:?Set CSRF_SECRET_FILE}
+  rate_limit:
+    file: ${RATE_LIMIT_SECRET_FILE:?Set RATE_LIMIT_SECRET_FILE}

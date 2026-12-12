@@ -1,0 +1,58 @@
+{
+  "allowed_formats": {
+    "birthday": [
+      "banquet",
+      "party"
+    ],
+    "conference": [
+      "talks",
+      "workshop",
+      "networking"
+    ],
+    "corporate": [
+      "talks",
+      "banquet",
+      "party",
+      "workshop",
+      "networking"
+    ]
+  },
+  "categories": [
+    "venue",
+    "av",
+    "furniture",
+    "catering"
+  ],
+  "cities": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "name": "Москва",
+      "timezone": "Europe/Moscow"
+    }
+  ],
+  "currency": "RUB",
+  "event_formats": [
+    "talks",
+    "banquet",
+    "party",
+    "workshop",
+    "networking"
+  ],
+  "event_types": [
+    "conference",
+    "birthday",
+    "corporate"
+  ],
+  "requirement_codes": [
+    "chairs",
+    "tables",
+    "projector",
+    "screen",
+    "microphone",
+    "sound_system",
+    "wifi",
+    "catering",
+    "video_recording",
+    "lighting"
+  ]
+}

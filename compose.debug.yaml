@@ -1,0 +1,18 @@
+services:
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:?Set BACKEND_PORT}:8000"
+    networks:
+      - app_net
+      - db_net
+      - debug_net
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:?Set POSTGRES_PORT}:5432"
+    networks:
+      - db_net
+      - debug_db_net
+
+networks:
+  debug_net:
+  debug_db_net:

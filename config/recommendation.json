@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "rules_version": 1,
+  "beam_width": 100,
+  "max_expansions": 100000,
+  "timeout_seconds": 3,
+  "max_parallel_jobs": 2,
+  "score_weights": {
+    "budget_efficiency": 0.25,
+    "included_coverage": 0.25,
+    "optional_coverage": 0.2,
+    "supplier_efficiency": 0.15,
+    "availability_factor": 0.15
+  }
+}
