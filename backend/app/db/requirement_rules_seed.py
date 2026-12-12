@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.config import read_json
@@ -108,7 +108,6 @@ def _expected_rows(rules_config: RulesConfig) -> list[dict[str, object]]:
 
 
 async def seed_requirement_rules(connection: AsyncConnection, rules_config: RulesConfig) -> None:
-    table = RequirementRuleRecord.__table__
     existing = (
         (
             await connection.execute(
@@ -131,7 +130,7 @@ async def seed_requirement_rules(connection: AsyncConnection, rules_config: Rule
             )
         return
 
-    await connection.execute(table.insert(), expected)
+    await connection.execute(insert(RequirementRuleRecord), expected)
 
 
 async def load_requirement_rules(
