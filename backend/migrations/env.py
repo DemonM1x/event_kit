@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import ConfigError, load_migration_dsn
-from app.db.models import auth, catalog, rate_limit, seller  # noqa: F401
+from app.db.models import auth, availability, catalog, favorites, rate_limit, seller  # noqa: F401
 from app.db.models.base import Base
 
 target_metadata = Base.metadata

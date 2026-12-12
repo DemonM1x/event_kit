@@ -74,7 +74,6 @@ async def test_stream_limit_and_rate_limit_order(web):
         ("?amount=1", 422, "VALIDATION_ERROR"),
         ("?limit=0", 422, "VALIDATION_ERROR"),
         ("?q=" + "x" * 4095, 413, "PAYLOAD_TOO_LARGE"),
-        ("?limit=100&offset=10000", 503, "SERVICE_UNAVAILABLE"),
     ],
 )
 async def test_scalar_query(web, query, status, code):

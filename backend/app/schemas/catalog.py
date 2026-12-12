@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, Field, model_validator
 
+from app.recommendation_engine.availability import IntervalStatus
 from app.recommendation_engine.types import EventFormat, RequirementCode
 from app.schemas.auth import CityIDs, PublicCompanyRead
 from app.schemas.common import (
@@ -137,7 +138,7 @@ class ListingStatusWrite(DTO):
 class AvailabilityWrite(DTO):
     starts_at: Timestamp
     ends_at: Timestamp
-    status: Literal["available", "unavailable"]
+    status: IntervalStatus
 
     @model_validator(mode="after")
     def check_interval(self) -> Self:

@@ -51,6 +51,19 @@ EXAMPLE_ERRORS = {
     "getSellerOffer": (404, "NOT_FOUND"),
     "updateOffer": (409, "VERSION_CONFLICT"),
     "setOfferStatus": (409, "INVALID_TRANSITION"),
+    "listVenueAvailability": (404, "NOT_FOUND"),
+    "createVenueAvailability": (409, "CONFLICT"),
+    "deleteVenueAvailability": (409, "VERSION_CONFLICT"),
+    "listOfferAvailability": (404, "NOT_FOUND"),
+    "createOfferAvailability": (409, "CONFLICT"),
+    "deleteOfferAvailability": (428, "PRECONDITION_REQUIRED"),
+    "listVenues": (422, "VALIDATION_ERROR"),
+    "getVenue": (404, "NOT_FOUND"),
+    "listOffers": (422, "VALIDATION_ERROR"),
+    "getOffer": (404, "NOT_FOUND"),
+    "listFavorites": (401, "UNAUTHENTICATED"),
+    "addFavorite": (404, "NOT_FOUND"),
+    "removeFavorite": (403, "FORBIDDEN"),
 }
 
 user = {

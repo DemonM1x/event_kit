@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
-from app.api.v1.routers import auth, seller
+from app.api.v1.routers import auth, availability, catalog, seller
 from app.api.v1.routers.health import router as health_router
 from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
@@ -60,6 +60,19 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "getSellerOffer": seller.get_offer,
     "updateOffer": seller.update_offer,
     "setOfferStatus": seller.set_offer_status,
+    "listVenueAvailability": availability.list_venue_availability,
+    "createVenueAvailability": availability.create_venue_availability,
+    "deleteVenueAvailability": availability.delete_venue_availability,
+    "listOfferAvailability": availability.list_offer_availability,
+    "createOfferAvailability": availability.create_offer_availability,
+    "deleteOfferAvailability": availability.delete_offer_availability,
+    "listVenues": catalog.list_venues,
+    "getVenue": catalog.get_venue,
+    "listOffers": catalog.list_offers,
+    "getOffer": catalog.get_offer,
+    "listFavorites": catalog.list_favorites,
+    "addFavorite": catalog.add_favorite,
+    "removeFavorite": catalog.remove_favorite,
 }
 
 

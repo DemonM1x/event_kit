@@ -122,6 +122,7 @@ def require_roles(*roles: Role) -> Callable[[Request, Auth], Coroutine[None, Non
 
 
 CurrentUser = Annotated[User, Depends(require_roles(*Role))]
+Customer = Annotated[User, Depends(require_roles(Role.CUSTOMER))]
 Session = Annotated[AsyncSession, Depends(get_session)]
 RequestClock = Annotated[Clock, Depends(get_clock)]
 require_seller = require_roles(Role.SELLER)

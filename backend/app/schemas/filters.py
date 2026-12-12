@@ -13,13 +13,18 @@ from app.schemas.common import (
     InquiryStatus,
     ListingStatus,
     OfferKind,
-    Text,
+    normalize_text,
 )
 
 
 def decimal_query(value: Any) -> Any:
     if isinstance(value, str) and (not value.isascii() or not value.isdecimal()):
         raise ValueError("decimal parameter required")
+    return value
+
+
+def literal_query(value: Any) -> Any:
+    normalize_text(value)  # Reject control characters while preserving literal whitespace.
     return value
 
 
@@ -33,7 +38,7 @@ class CatalogFilters(Pagination):
     max_price_minor: (
         Annotated[int, BeforeValidator(decimal_query), Field(ge=1, le=MAX_MONEY)] | None
     ) = None
-    q: Annotated[Text, Field(max_length=100)] | None = None
+    q: Annotated[str, BeforeValidator(literal_query), Field(max_length=100)] | None = None
     sort: Literal["newest", "price_asc", "price_desc"] = "newest"
 
 

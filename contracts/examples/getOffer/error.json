@@ -1,8 +1,8 @@
 {
   "error": {
-    "code": "SERVICE_UNAVAILABLE",
+    "code": "NOT_FOUND",
     "details": [],
-    "message": "Сервис временно недоступен",
+    "message": "Ресурс не найден",
     "request_id": "10000000-0000-4000-8000-000000000013"
   }
 }

@@ -1,4 +1,4 @@
-# Backend EventKit · P0–P4
+# Backend EventKit · P0–P6
 
 ## P0 · Bootstrap и API
 
@@ -79,7 +79,25 @@ Production использует `__Secure-eventkit_refresh` с `Path=/api/v1/aut
 ### Передача frontend и следующим этапам
 
 - Для интеграции доступны [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/). После bootstrap frontend выполните `npm run generate:api` из `frontend/`. В этой ветке отсутствует `frontend/package.json`, поэтому TypeScript-генерация, MSW и браузерные проверки ещё ожидают frontend.
-- Публичный каталог относится к P6. В его выборках и чтении по ID применяется условие `published`. Календарь относится к P5, сохранение цен в снимках заявок — к P11.
+
+## P5–P6 · Календарь, публичный каталог и избранное
+
+- P5 реализует шесть операций `list/create/deleteVenueAvailability` и `list/create/deleteOfferAvailability`. Удаление принимает `If-Match` версии интервала. Обе мутации блокируют родительскую карточку и повышают её версию при успешном commit. Читайте актуальную карточку перед последующим PATCH или сменой статуса. Пересечение возвращает `409 CONFLICT`. Список упорядочен по `starts_at`, затем по `id`.
+- Миграция [0006](../backend/migrations/versions/0006_listing_availability.py) добавляет два календаря с GiST exclusion constraints. Новая база получает `btree_gist` при инициализации PostgreSQL. Для обновления базы P4 используется [порядок установки расширения](../docs/local-setup.md) с правами администратора БД.
+- Для P8 и повторной проверки перед заявкой используйте [evaluate_availability](../backend/app/recommendation_engine/availability.py) с UTC-окном, включающим нужные буферы, и доменными `AvailabilityInterval`. Смежные available-интервалы покрывают окно, любое пересечение с unavailable имеет приоритет, пробелы дают unknown. Календарь описывает доступность карточки. Гарантию наличия подтверждает поставщик.
+- P6 реализует `listVenues`, `getVenue`, `listOffers`, `getOffer`, `listFavorites`, `addFavorite` и `removeFavorite`. Публичные ответы содержат опубликованные карточки и публичные поля компании. Поиск обрабатывает `q` как буквальную подстроку названия, а `max_price_minor` фильтрует ставку. Порядок при равенстве основного ключа определяется `id` по возрастанию.
+- Миграция [0007](../backend/migrations/versions/0007_favorites.py) добавляет связи с составным PK. Повторный PUT опубликованной площадки возвращает `204`. DELETE своей связи возвращает `204`, в том числе при отсутствии связи или после архивации площадки. Список избранного сортируется по дате добавления и скрывает снятые с публикации площадки.
+- Применён `fastapi-templates`. Для передачи потребителям обновлены [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/).
+
+### Проверки P5–P6
+
+| Проверка | Результат |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `mypy app`, `uv lock --check --offline` | Пройдены |
+| `export_openapi --check`, `export_contract_fixtures --check` | Пройдены |
+| `alembic upgrade 0005_seller_listings`, `alembic upgrade head`, `alembic check` | Пройдены на отдельной PostgreSQL 16.2 в WSL |
+| `pytest` | 150 тестов пройдено с PostgreSQL. Включены readiness, серверный E02, проверки ролей, гонки пересекающихся интервалов, откат версии карточки и конкурентный PUT в избранное |
+| `docker compose config --quiet` | Пройдена проверка базовой, debug и тестовой конфигураций. Запуск Compose ограничен доступом к сокету Docker Engine |
 
 ## Передача остальным этапам
 

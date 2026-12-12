@@ -8530,7 +8530,6 @@
     },
     "/api/v1/favorites/venues": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listFavorites",
         "parameters": [
           {
@@ -8853,13 +8852,12 @@
         "x-eventkit-consumer": "events/Favorites",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/favorites/venues/{venue_id}": {
       "delete": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "removeFavorite",
         "parameters": [
           {
@@ -8960,32 +8958,6 @@
               }
             },
             "description": "FORBIDDEN",
-            "headers": {
-              "Cache-Control": {
-                "description": "No storage permitted",
-                "schema": {
-                  "const": "no-store",
-                  "type": "string"
-                }
-              },
-              "X-Request-ID": {
-                "description": "Request identifier",
-                "schema": {
-                  "format": "uuid",
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "NOT_FOUND",
             "headers": {
               "Cache-Control": {
                 "description": "No storage permitted",
@@ -9176,11 +9148,10 @@
         "x-eventkit-consumer": "catalog/FavoriteButton",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "put": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "addFavorite",
         "parameters": [
           {
@@ -9497,7 +9468,7 @@
         "x-eventkit-consumer": "catalog/FavoriteButton",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -11104,7 +11075,6 @@
     },
     "/api/v1/offers": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listOffers",
         "parameters": [
           {
@@ -11445,13 +11415,12 @@
         "x-eventkit-consumer": "catalog/OfferList",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/offers/{offer_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getOffer",
         "parameters": [
           {
@@ -11712,7 +11681,7 @@
         "x-eventkit-consumer": "catalog/OfferDetail",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -15887,7 +15856,6 @@
     },
     "/api/v1/seller/offers/{offer_id}/availability": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listOfferAvailability",
         "parameters": [
           {
@@ -16261,11 +16229,10 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createOfferAvailability",
         "parameters": [
           {
@@ -16625,13 +16592,12 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/offers/{offer_id}/availability/{interval_id}": {
       "delete": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "deleteOfferAvailability",
         "parameters": [
           {
@@ -17020,7 +16986,7 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -19568,7 +19534,6 @@
     },
     "/api/v1/seller/venues/{venue_id}/availability": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listVenueAvailability",
         "parameters": [
           {
@@ -19942,11 +19907,10 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "createVenueAvailability",
         "parameters": [
           {
@@ -20306,13 +20270,12 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/seller/venues/{venue_id}/availability/{interval_id}": {
       "delete": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "deleteVenueAvailability",
         "parameters": [
           {
@@ -20701,7 +20664,7 @@
         "x-eventkit-consumer": "seller/Calendar",
         "x-eventkit-roles": "S",
         "x-eventkit-stage": "P5",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -21108,7 +21071,6 @@
     },
     "/api/v1/venues": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listVenues",
         "parameters": [
           {
@@ -21451,13 +21413,12 @@
         "x-eventkit-consumer": "catalog/VenueList",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/venues/{venue_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getVenue",
         "parameters": [
           {
@@ -21718,7 +21679,7 @@
         "x-eventkit-consumer": "catalog/VenueDetail",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P6",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },

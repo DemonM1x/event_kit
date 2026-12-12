@@ -235,7 +235,6 @@ ROUTES = (
         "catalog/FavoriteButton",
         "P6",
         status=204,
-        errors=(404,),
     ),
     Planned(
         "POST",

@@ -47,7 +47,10 @@ def parse_timestamp(value: Any) -> Any:
 
 
 def to_utc(value: datetime) -> datetime:
-    return value.astimezone(UTC)
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("timestamp outside UTC datetime range") from None
 
 
 Text = Annotated[str, BeforeValidator(normalize_text)]

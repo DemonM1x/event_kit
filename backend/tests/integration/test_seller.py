@@ -1,73 +1,20 @@
 import asyncio
 from functools import partial
-from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.db.models.seller import Company
 from app.db.reference_seed_v1 import SEED_MOSCOW
-from app.main import create_app
 from app.scripts.export_contract_fixtures import CITY, company_write, offer_write, venue_write
 
 pytestmark = pytest.mark.postgres
 
 API = "/api/v1"
 COMPANY = f"{API}/seller/company"
-ORIGIN = "https://eventkit.example"
-
-
-@pytest.fixture
-async def api(postgres):
-    config, _, _ = postgres
-    app = create_app(config)
-    async with (
-        app.router.lifespan_context(app),
-        AsyncClient(transport=ASGITransport(app=app), base_url=ORIGIN) as client,
-    ):
-
-        async def account(role="seller"):
-            csrf = await client.get(f"{API}/auth/csrf")
-            headers = {"Origin": ORIGIN, "X-CSRF-Token": csrf.json()["csrf_token"]}
-            credentials = {
-                "email": f"seller-test-{uuid4().hex}@example.com",
-                "password": "Synthetic seller passphrase",
-            }
-            response = await client.post(
-                f"{API}/auth/register",
-                json=credentials | {"name": "Проверка продавца", "role": role},
-                headers=headers,
-            )
-            assert response.status_code == 201, response.text
-            logged_in = await client.post(f"{API}/auth/login", json=credentials, headers=headers)
-            assert logged_in.status_code == 200, logged_in.text
-            return {"Authorization": f"Bearer {logged_in.json()['access_token']}"}, response.json()[
-                "id"
-            ]
-
-        yield SimpleNamespace(client=client, account=account)
-
-
-@pytest.fixture
-async def cities(migration_dsn):
-    ids = {key: uuid4() for key in ("active", "inactive", "other")}
-    engine = create_async_engine(migration_dsn, hide_parameters=True)
-    try:
-        async with engine.begin() as connection:
-            await connection.execute(
-                text("INSERT INTO cities VALUES (:id, :name, 'Europe/Moscow', :active)"),
-                [
-                    {"id": id_, "name": f"Test {id_}", "active": key != "inactive"}
-                    for key, id_ in ids.items()
-                ],
-            )
-        yield {key: str(id_) for key, id_ in ids.items()}
-    finally:
-        await engine.dispose()
 
 
 def assert_error(response, status, code):

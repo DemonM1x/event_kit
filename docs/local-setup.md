@@ -45,6 +45,17 @@ curl --fail http://localhost:8000/health/ready
 
 `/docs` и `/openapi.json` доступны в development. HTML-документация работает без внешних ресурсов. `docker compose down` сохраняет данные. Роли создаются при первом запуске пустого volume. При изменении миграций остановите backend, пересоберите runtime-образ, выполните `docker compose run --rm migrate alembic upgrade head`, затем запустите backend и проверьте readiness. При изменении lockfile пересинхронизируйте volume зависимостей со сборкой.
 
+Перед обновлением существующей базы с P4 установите `btree_gist` ролью администратора БД. Для новой базы расширение устанавливается при инициализации PostgreSQL. [PostgreSQL 16 — btree_gist](https://www.postgresql.org/docs/16/btree-gist.html)
+
+```bash
+docker compose stop backend
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public"'
+docker compose build migrate backend
+docker compose run --rm migrate alembic upgrade head
+docker compose up -d backend
+docker compose exec backend python -m app.scripts.check_ready
+```
+
 ```sh
 docker compose stop backend
 docker compose build migrate backend

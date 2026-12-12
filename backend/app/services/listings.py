@@ -38,6 +38,11 @@ TRANSITIONS = {
 }
 
 
+def listing_read[Read: DTO](row: Listing, company: PublicCompanyRead, schema: type[Read]) -> Read:
+    data = {field: getattr(row, field) for field in schema.model_fields if field != "company"}
+    return schema.model_validate(data | {"company": company}, from_attributes=True)
+
+
 class ListingService[Row: Listing, Write: DTO, Read: DTO](ABC):
     model: type[Row]
     write_schema: type[Write]
@@ -56,15 +61,7 @@ class ListingService[Row: Listing, Write: DTO, Read: DTO](ABC):
     def apply_write(self, row: Row, body: Write) -> None: ...
 
     def read(self, row: Row, company: PublicCompanyRead) -> Read:
-        fields = self.write_schema.model_fields.keys() | {
-            "id",
-            "created_at",
-            "updated_at",
-            "version",
-            "status",
-        }
-        data = {field: getattr(row, field) for field in fields}
-        return self.read_schema.model_validate(data | {"company": company}, from_attributes=True)
+        return listing_read(row, company, self.read_schema)
 
     async def company(self, *, lock: bool = False) -> Company:
         # Always acquire company before listing on writes. City shrink uses the same lock.
