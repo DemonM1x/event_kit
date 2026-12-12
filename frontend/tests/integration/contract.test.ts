@@ -5,7 +5,7 @@ import reference from '../../../contracts/examples/getReference/response.json';
 import { server } from '../mocks/server';
 
 // Infrastructure smoke: verify MSW can reuse backend-owned fixtures.
-// Typed application API transport is intentionally deferred to F1.
+// Session/transport behavior is covered in session.test.ts.
 describe('MSW contract fixtures', () => {
   it('serves the shared reference fixture', async () => {
     const response = await fetch('http://localhost:5173/api/v1/reference');

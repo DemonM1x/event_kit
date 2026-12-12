@@ -120,3 +120,60 @@ h1 {
 .skip-link:focus {
   transform: translateY(0);
 }
+
+/* F1 functional forms; product styling remains F2. */
+.auth-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+.auth-panel {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.auth-form {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: white;
+}
+.auth-form label {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+.auth-form input,
+.auth-form select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 0.65rem;
+  border: 1px solid #8794a8;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: white;
+}
+.auth-form [aria-invalid='true'] {
+  border-color: #b42318;
+}
+.auth-form button {
+  margin-top: 1rem;
+  background: var(--accent);
+  color: white;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.field-error {
+  color: #a21b18;
+  font-size: 0.9rem;
+}
+@media (max-width: 600px) {
+  .header-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,10 +1,10 @@
-# EventKit frontend — F0
+# EventKit frontend — F0 / F1
 
 Базовое React SPA по `AGENTS.md` и `ARCHITECTURE.md` (§3, §12, §14, §15).
 
 ## Первый bootstrap
 
-В текущем архиве исходников отсутствуют `package-lock.json` и `src/api/generated/schema.ts`: среда подготовки не имела доступа к npm registry. Не подменяйте их вручную. Выполните один из двух вариантов с доступом к npm, из корня EventKit.
+При установке F0 впервые создаются `package-lock.json` и `src/api/generated/schema.ts`. Если F0 уже установлен, сохраняйте оба файла. F1 не меняет зависимости и API-контракт. Для первичной установки выполните один из двух вариантов с доступом к npm, из корня EventKit.
 
 ### Docker (macOS / Linux, Node на хосте не нужен)
 
@@ -70,9 +70,10 @@ npm run build
 docker compose exec frontend npm run lint
 docker compose exec frontend npm run typecheck
 docker compose exec frontend npm run test:run
+docker compose exec frontend npm run build -- --outDir /tmp/eventkit-dist
 ```
 
-Build пишется в `dist/`, поэтому выполняйте его на хосте после `npm ci`, либо в отдельном writable build-контейнере, а не в read-only runtime bind mount.
+Обычный build пишет в `dist/`, который нельзя создать в read-only runtime bind mount. Команда выше направляет сборку в writable `/tmp/eventkit-dist`.
 
 Playwright использует реальный backend и PostgreSQL, а не MSW. Для E2E установите браузер и запустите проверки против уже запущенного изолированного dev/test стека:
 
@@ -91,5 +92,11 @@ PowerShell: `$env:PLAYWRIGHT_BASE_URL='http://localhost:5173'; npm run test:e2e`
 - Настроены React 19, TypeScript strict, Vite, router, Query provider, Zod config, ErrorBoundary, минимальные страницы `/` и 404.
 - Подготовлены каталоги feature-модулей и инструменты React Hook Form, openapi-fetch/openapi-typescript, Vitest/RTL/MSW, Playwright, ESLint/Prettier.
 - Контракт API принадлежит backend; команда `npm run generate:api` создаёт типы, без ручного DTO. После обновления контракта повторить генерацию и закоммитить результат.
-- Авторизация, API transport и защищённые маршруты — F1. Дизайн-система, полноценные страницы и функциональность — последующие этапы. Tailwind/shadcn не добавлены без согласования.
+- F1 добавляет авторизацию, API transport, управление сессией, профиль и защищённые маршруты `/customer` и `/seller`. Дизайн-система и полноценные кабинеты — последующие этапы. Tailwind/shadcn не добавлены без согласования.
 - В CI предусмотрены проверка generated schema, lint, typecheck, unit/integration, build, аудит npm и Playwright smoke. CI начнёт работать после первичной генерации lockfile и schema.
+
+## F1: авторизация и API
+
+Маршруты: `/login`, `/register`, `/profile`, `/customer`, `/seller`. Регистрация не авторизует автоматически. Пользователь с чужой ролью перенаправляется в собственный кабинет. Кабинеты пока содержат только приветствие и переход к профилю; каталог, конструктор и предложения относятся к F3–F7.
+
+См. [API transport](src/api/README.md) и `INSTALL-F1.md` в корне проекта для инструкции обновления F0, запуска локальных проверок и E2E. В E2E создаются тестовые аккаунты в disposable dev/test БД; не запускать против production.
