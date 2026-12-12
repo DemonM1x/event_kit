@@ -1,3 +1,4 @@
+from functools import partial
 from uuid import UUID
 
 from app.recommendation_engine.config import EngineConfig
@@ -84,6 +85,12 @@ def _strategy_sort_key(
             sig,
         )
     raise ValueError(f"unsupported bundle strategy: {strategy}")
+
+
+def _candidate_strategy_key(
+    pair: tuple[UUID, BundleEvaluation], strategy: BundleStrategy
+) -> tuple[int, int, int, int, BundleUniqueKey]:
+    return _strategy_sort_key(strategy, pair[0], pair[1])
 
 
 def generate(
@@ -184,10 +191,7 @@ def generate(
     for strategy in STRATEGY_ORDER:
         if len(selected_bundles) >= target_bundles:
             break
-        ordered = sorted(
-            all_candidates,
-            key=lambda pair, s=strategy: _strategy_sort_key(s, pair[0], pair[1]),
-        )
+        ordered = sorted(all_candidates, key=partial(_candidate_strategy_key, strategy=strategy))
         for venue_id, evaluation in ordered:
             unique_key = _bundle_unique_key(venue_id, evaluation)
             if unique_key in picked_keys:

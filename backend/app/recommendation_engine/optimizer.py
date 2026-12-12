@@ -1,5 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import partial
 from uuid import UUID
 
 from app.recommendation_engine.availability import Availability
@@ -130,6 +131,16 @@ def _evaluate_and_score_state(
     return replace(eval_res, score=score)
 
 
+def _candidate_sort_key(
+    cand: _CandidateOffer, code: RequirementCode, deficit: int
+) -> tuple[int, int, str]:
+    units_needed = min(cand.offer.quantity_available, ceil_div(deficit, cand.unit_coverage[code]))
+    effective_cost = (
+        units_needed * cand.billing_units * cand.offer.price_minor + cand.offer.delivery_minor
+    )
+    return (cand.avail_rank, effective_cost, str(cand.offer.id))
+
+
 def search_venue_bundles(
     *,
     event: EventSpec,
@@ -217,16 +228,7 @@ def search_venue_bundles(
     candidates_by_code: dict[RequirementCode, list[_CandidateOffer]] = {}
     for code, deficit in initial_deficits.items():
         covering = [cand for cand in eligible_offers if cand.unit_coverage.get(code, 0) > 0]
-        covering.sort(
-            key=lambda cand, c=code, d=deficit: (
-                cand.avail_rank,
-                min(cand.offer.quantity_available, ceil_div(d, cand.unit_coverage[c]))
-                * cand.billing_units
-                * cand.offer.price_minor
-                + cand.offer.delivery_minor,
-                str(cand.offer.id),
-            )
-        )
+        covering.sort(key=partial(_candidate_sort_key, code=code, deficit=deficit))
         candidates_by_code[code] = covering
 
     ordered_codes = sorted(
