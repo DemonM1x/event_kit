@@ -357,12 +357,8 @@ class RecommendationService:
                 )
 
                 event_spec = _event_to_spec(snap_event)
-                venue_specs = tuple(
-                    _venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues
-                )
-                offer_specs = tuple(
-                    _offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers
-                )
+                venue_specs = tuple(_venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues)
+                offer_specs = tuple(_offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers)
 
             algo_version = format_algorithm_version(self.config.engine)
             cfg_fingerprint = compute_config_fingerprint(self.config.engine, self.config.rules)
