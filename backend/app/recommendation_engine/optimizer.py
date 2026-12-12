@@ -99,9 +99,7 @@ def _evaluate_and_score_state(
     weights: ScoreWeights,
 ) -> BundleEvaluation | None:
     offer_selections = tuple(OfferSelection(offer_id=oid, quantity=qty) for oid, qty in selections)
-    eval_res = evaluate_bundle(
-        event, venue, requirements, offer_selections, offers=offers_by_id
-    )
+    eval_res = evaluate_bundle(event, venue, requirements, offer_selections, offers=offers_by_id)
     if not eval_res.eligible and "UNNECESSARY_OFFER" in eval_res.reason_codes and selections:
         for drop_idx in range(len(selections)):
             reduced = selections[:drop_idx] + selections[drop_idx + 1 :]

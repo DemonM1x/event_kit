@@ -156,12 +156,11 @@ def make_offer(
 
 
 def test_golden_section_9_6_end_to_end_and_variants():
-    event = make_event(
-        requirements=(
-            EventRequirementInput(RequirementCode.VIDEO_RECORDING, Priority.REQUIRED),
-            EventRequirementInput(RequirementCode.CATERING, Priority.REQUIRED),
-        )
+    req_inputs = (
+        EventRequirementInput(RequirementCode.VIDEO_RECORDING, Priority.REQUIRED),
+        EventRequirementInput(RequirementCode.CATERING, Priority.REQUIRED),
     )
+    event = make_event(requirements=req_inputs)
     venue = make_venue()
     mic = make_offer(
         price_minor=250_000,
@@ -243,16 +242,15 @@ def test_golden_section_9_6_end_to_end_and_variants():
     assert under_budget.bundles == ()
     assert "BUDGET_EXCEEDED" in under_budget.diagnostics.reason_codes
 
-    venue_with_sound = make_venue(
-        included_items=(
-            ItemQuantity(RequirementCode.CHAIRS, 100),
-            ItemQuantity(RequirementCode.WIFI, 1),
-            ItemQuantity(RequirementCode.PROJECTOR, 1),
-            ItemQuantity(RequirementCode.SCREEN, 1),
-            ItemQuantity(RequirementCode.MICROPHONE, 1),
-            ItemQuantity(RequirementCode.SOUND_SYSTEM, 1),
-        )
+    included_with_sound = (
+        ItemQuantity(RequirementCode.CHAIRS, 100),
+        ItemQuantity(RequirementCode.WIFI, 1),
+        ItemQuantity(RequirementCode.PROJECTOR, 1),
+        ItemQuantity(RequirementCode.SCREEN, 1),
+        ItemQuantity(RequirementCode.MICROPHONE, 1),
+        ItemQuantity(RequirementCode.SOUND_SYSTEM, 1),
     )
+    venue_with_sound = make_venue(included_items=included_with_sound)
     with_sound_res = generate(
         RecommendationInput(
             event=event,
