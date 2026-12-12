@@ -231,9 +231,7 @@ async def test_venue_candidates_ordering_and_access_control(api, cities, migrati
     other_cust_headers, _ = await api.account("customer")
     event_id = await create_customer_event(api, cust_headers, city_id)
 
-    res = await api.client.get(
-        f"/api/v1/events/{event_id}/venue-candidates", headers=cust_headers
-    )
+    res = await api.client.get(f"/api/v1/events/{event_id}/venue-candidates", headers=cust_headers)
     assert res.status_code == 200, res.text
     payload = res.json()
     assert payload["total"] == 2
@@ -374,9 +372,7 @@ async def test_generate_recommendations_golden_history_and_idempotency(
     assert replay.json() == run
 
     # Same UUID key for another customer is isolated
-    other_event_id = await create_customer_event(
-        api, other_headers, city_id, budget_minor=100_000
-    )
+    other_event_id = await create_customer_event(api, other_headers, city_id, budget_minor=100_000)
     no_match = await api.client.post(
         f"/api/v1/events/{other_event_id}/recommendation-runs",
         json={"max_bundles": 3},

@@ -120,12 +120,7 @@ class RecommendationRun(Base):
         CheckConstraint("event_version >= 1", name="ck_recommendation_runs_event_version"),
         CheckConstraint("status IN ('ok', 'no_match')", name="ck_recommendation_runs_status"),
         CheckConstraint("expires_at > created_at", name="ck_recommendation_runs_expires"),
-        Index(
-            "ix_recommendation_runs_event_newest",
-            "event_id",
-            text("created_at DESC"),
-            "id",
-        ),
+        Index("ix_recommendation_runs_event_newest", "event_id", text("created_at DESC"), "id"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)

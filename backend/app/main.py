@@ -156,9 +156,7 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
             app.state.sessions = sessions
             app.state.passwords = passwords
             app.state.recommendation_executor = rec_executor
-            app.state.recommendation_semaphore = asyncio.Semaphore(
-                config.engine.max_parallel_jobs
-            )
+            app.state.recommendation_semaphore = asyncio.Semaphore(config.engine.max_parallel_jobs)
             app.state.access_tokens = AccessTokens(
                 config.backend.auth, config.jwt_secret.get_secret_value(), clock
             )

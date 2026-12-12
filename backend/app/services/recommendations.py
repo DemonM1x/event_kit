@@ -106,9 +106,7 @@ def _event_to_spec(event: Event) -> EventSpec:
     )
 
 
-def _venue_to_spec(
-    venue: Venue, intervals: Sequence[AvailabilityIntervalRow]
-) -> VenueSpec:
+def _venue_to_spec(venue: Venue, intervals: Sequence[AvailabilityIntervalRow]) -> VenueSpec:
     return VenueSpec(
         id=venue.id,
         company_id=venue.company_id,
@@ -132,9 +130,7 @@ def _venue_to_spec(
     )
 
 
-def _offer_to_spec(
-    offer: Offer, intervals: Sequence[AvailabilityIntervalRow]
-) -> OfferSpec:
+def _offer_to_spec(offer: Offer, intervals: Sequence[AvailabilityIntervalRow]) -> OfferSpec:
     return OfferSpec(
         id=offer.id,
         company_id=offer.company_id,
@@ -240,9 +236,7 @@ class RecommendationService:
         self.idempotency = IdempotencyService(clock)
 
     async def _resolve_rules(self, read_session: AsyncSession) -> tuple[RequirementRule, ...]:
-        records = await rec_repo.load_rules_records(
-            read_session, self.config.engine.rules_version
-        )
+        records = await rec_repo.load_rules_records(read_session, self.config.engine.rules_version)
         if records:
             return _rules_from_records(records)
         return rules_from_config(self.config.rules)
@@ -343,9 +337,7 @@ class RecommendationService:
                     execution_options={"isolation_level": "REPEATABLE READ"}
                 )
                 async with read_session.begin():
-                    snap_event = await events_repo.get_event(
-                        read_session, customer_id, event_id
-                    )
+                    snap_event = await events_repo.get_event(read_session, customer_id, event_id)
                     require_future_start(
                         snap_event.starts_at, self.clock(), self.config.backend.events
                     )
@@ -374,17 +366,11 @@ class RecommendationService:
                     )
 
                     event_spec = _event_to_spec(snap_event)
-                    venue_specs = tuple(
-                        _venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues
-                    )
-                    offer_specs = tuple(
-                        _offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers
-                    )
+                    venue_specs = tuple(_venue_to_spec(v, v_avail.get(v.id, ())) for v in snap_venues)
+                    offer_specs = tuple(_offer_to_spec(o, o_avail.get(o.id, ())) for o in snap_offers)
 
             algo_version = format_algorithm_version(self.config.engine)
-            cfg_fingerprint = compute_config_fingerprint(
-                self.config.engine, self.config.rules
-            )
+            cfg_fingerprint = compute_config_fingerprint(self.config.engine, self.config.rules)
             engine_input = RecommendationInput(
                 event=event_spec,
                 venues=venue_specs,
@@ -435,9 +421,7 @@ class RecommendationService:
                 used_venue_versions[bundle.venue_id] = venue_ver_by_id[bundle.venue_id]
                 for line in bundle.lines:
                     if line.listing_type == "offer":
-                        used_offer_versions[line.listing_id] = offer_ver_by_id[
-                            line.listing_id
-                        ]
+                        used_offer_versions[line.listing_id] = offer_ver_by_id[line.listing_id]
 
             async with unit_of_work(self.session):
                 locked_event = await events_repo.get_event(
@@ -474,9 +458,7 @@ class RecommendationService:
                             ]
                         line_dtos.append(
                             CostLine(
-                                listing_type="venue"
-                                if line.listing_type == "venue"
-                                else "offer",
+                                listing_type="venue" if line.listing_type == "venue" else "offer",
                                 listing_id=line.listing_id,
                                 company_id=line.company_id,
                                 title=line.title,
@@ -499,9 +481,7 @@ class RecommendationService:
                         venue_id=bundle.venue_id,
                         strategy=bundle.strategy.value,  # type: ignore[arg-type]
                         score=bundle.score,
-                        requirements=[
-                            _requirement_dto(req) for req in bundle.requirements
-                        ],
+                        requirements=[_requirement_dto(req) for req in bundle.requirements],
                         lines=line_dtos,
                         unfulfilled_optional=[
                             IncludedItem(code=item.code, quantity=item.quantity)
@@ -585,9 +565,7 @@ class RecommendationService:
     ) -> Page[RecommendationRunRead]:
         async with unit_of_work(self.session):
             await events_repo.get_event(self.session, customer_id, event_id)
-            rows, total = await rec_repo.list_recommendation_runs(
-                self.session, event_id, query
-            )
+            rows, total = await rec_repo.list_recommendation_runs(self.session, event_id, query)
             return make_page([_run_dto_from_model(row) for row in rows], total, query)
 
     async def get_run(
