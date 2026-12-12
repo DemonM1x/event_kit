@@ -7,6 +7,8 @@ from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
 
+from sqlalchemy import text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -329,11 +331,10 @@ class RecommendationService:
 
         try:
             # Read consistent snapshot in REPEATABLE READ and finish transaction before CPU.
-            async with self.sessions() as read_session:
-                await read_session.connection(
-                    execution_options={"isolation_level": "REPEATABLE READ"}
+            async with self.sessions() as read_session, read_session.begin():
+                await read_session.execute(
+                    text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 )
-                async with read_session.begin():
                     snap_event = await events_repo.get_event(read_session, customer_id, event_id)
                     require_future_start(
                         snap_event.starts_at, self.clock(), self.config.backend.events
