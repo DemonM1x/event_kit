@@ -1,6 +1,7 @@
 """Contract-only routes. Replace each registration with its real router as stages ship."""
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from inspect import Parameter, Signature
 from typing import Annotated, Any, Literal
@@ -723,6 +724,8 @@ def responses_for(route: Planned) -> dict[int | str, dict[str, Any]]:
         status: error_contract(status, *specifics.get(status, []), bearer=route.role != "P")
         for status in sorted(statuses)
     }
+    if route.operation_id == "refresh":
+        responses[401]["headers"]["Set-Cookie"] = response_header("Cleared refresh cookie")
     headers = {"X-Request-ID": response_header("Request identifier", type="string", format="uuid")}
     if route.role != "P" or route.path.startswith("/auth/"):
         headers["Cache-Control"] = response_header(
@@ -746,11 +749,11 @@ def header_parameter(name: str, description: str, **schema: Any) -> dict[str, An
     }
 
 
-def operation_details(route: Planned) -> dict[str, Any]:
+def operation_details(route: Planned, *, implemented: bool) -> dict[str, Any]:
     details: dict[str, Any] = {
         "x-eventkit-roles": route.role,
         "x-eventkit-stage": route.stage,
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented" if implemented else "planned",
         "x-eventkit-consumer": route.consumer,
         "x-eventkit-strict-query": True,
     }
@@ -803,7 +806,7 @@ async def reject_unexpected_body(request: Request) -> None:
         raise AppError(400)
 
 
-def add_planned(router: APIRouter, route: Planned) -> None:
+def planned_endpoint(route: Planned) -> Callable[..., Any]:
     async def unavailable(**validated: Any) -> Response:
         raise AppError(503)
 
@@ -818,6 +821,12 @@ def add_planned(router: APIRouter, route: Planned) -> None:
         body_annotation = Annotated[route.body, Body()]  # type: ignore[name-defined]
         parameters.append(Parameter("body", Parameter.KEYWORD_ONLY, annotation=body_annotation))
     unavailable.__signature__ = Signature(parameters)  # type: ignore[attr-defined]
+    return unavailable
+
+
+def add_operation(
+    router: APIRouter, route: Planned, endpoint: Callable[..., Any] | None = None
+) -> None:
     dependencies = []
     if route.query is None:
         dependencies.append(Depends(reject_unexpected_query))
@@ -829,22 +838,24 @@ def add_planned(router: APIRouter, route: Planned) -> None:
         dependencies.append(Depends(idempotency_key))
     router.add_api_route(
         route.path,
-        unavailable,
+        endpoint if endpoint is not None else planned_endpoint(route),
         methods=[route.method],
         operation_id=route.operation_id,
         summary=route.operation_id,
-        description="Planned business operation. Currently returns 503.",
+        description=None
+        if endpoint is not None
+        else "Planned business operation. Currently returns 503.",
         status_code=route.status,
         response_model=route.response,
         dependencies=dependencies,
         response_class=Response if route.status == 204 else router.default_response_class,
         responses=responses_for(route),
-        openapi_extra=operation_details(route),
+        openapi_extra=operation_details(route, implemented=endpoint is not None),
     )
 
 
-def planned_router() -> APIRouter:
+def business_router(endpoints: dict[str, Callable[..., Any]]) -> APIRouter:
     router = APIRouter(prefix=PREFIX)
     for route in ROUTES:
-        add_planned(router, route)
+        add_operation(router, route, endpoints.get(route.operation_id))
     return router

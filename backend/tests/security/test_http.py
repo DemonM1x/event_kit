@@ -165,7 +165,7 @@ async def test_verified_identity_hook_and_no_untrusted_forwarding(web):
         headers={"X-Forwarded-For": "192.0.2.3"},
         json={"email": "test@example.com", "password": "test password"},
     )
-    check_error(response, 503, "SERVICE_UNAVAILABLE")
+    check_error(response, 403, "CSRF_FAILED")
     assert web.limiter.calls[-2:] == [
         (Scope.API_IP, "203.0.113.8"),
         (Scope.LOGIN_IP, "203.0.113.8"),

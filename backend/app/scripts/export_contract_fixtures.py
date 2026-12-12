@@ -26,6 +26,18 @@ TIMESTAMP = "2027-03-15T07:00:00Z"
 END = "2027-03-15T15:00:00Z"
 CREATED = "2027-03-01T10:00:00Z"
 AUTH = "example-auth-value"
+CSRF = "example-csrf-token"
+CONTEXT = "example-signed-anonymous-context"
+REFRESH = "example-opaque-refresh-token"
+AUTH_ERRORS = {
+    "register": (409, "EMAIL_ALREADY_EXISTS"),
+    "login": (401, "INVALID_CREDENTIALS"),
+    "refresh": (401, "UNAUTHENTICATED"),
+    "logout": (403, "CSRF_FAILED"),
+    "getCsrf": (429, "RATE_LIMITED"),
+    "getMe": (401, "UNAUTHENTICATED"),
+    "updateMe": (422, "VALIDATION_ERROR"),
+}
 
 user = {
     "id": USER,
@@ -165,7 +177,7 @@ REQUESTS = {
 RESPONSES: dict[str, dict[str, Any]] = {
     "UserRead": user,
     "AuthResponse": {"access_token": AUTH, "token_type": "bearer", "expires_in": 900, "user": user},
-    "CsrfRead": {"csrf_token": AUTH},
+    "CsrfRead": {"csrf_token": CSRF},
     "ReferenceRead": {
         "cities": [{"id": CITY, "name": "Москва", "timezone": "Europe/Moscow"}],
         "event_types": ["conference", "birthday", "corporate"],
@@ -270,8 +282,8 @@ def example_response(name: str) -> dict[str, Any]:
     return RESPONSES[name]
 
 
-def error_example(status: int) -> dict[str, Any]:
-    error = AppError(status)
+def error_example(status: int, code: str | None = None) -> dict[str, Any]:
+    error = AppError(status, code)
     return ErrorResponse(
         error=ErrorBody(code=error.code, message=error.message, details=[], request_id=REQUEST)
     ).model_dump(mode="json")
@@ -284,35 +296,49 @@ def example_metadata(route: Planned, operation: dict[str, Any]) -> dict[str, Any
     if route.body:
         request_headers["Content-Type"] = "application/json"
     if route.csrf:
-        request_headers.update({"Origin": "https://eventkit.example", "X-CSRF-Token": AUTH})
-        cookies = {"__Host-eventkit_csrf": AUTH}
-        if route.refresh:
-            cookies["__Secure-eventkit_refresh"] = AUTH
+        request_headers.update({"Origin": "https://eventkit.example", "X-CSRF-Token": CSRF})
+        cookies = {"__Host-eventkit_csrf": CSRF}
+        if route.refresh or route.operation_id == "logout":
+            cookies["__Secure-eventkit_refresh"] = REFRESH
         else:
-            cookies["__Host-eventkit_csrf_context"] = AUTH
+            cookies["__Host-eventkit_csrf_context"] = CONTEXT
         request_headers["Cookie"] = "; ".join(f"{key}={value}" for key, value in cookies.items())
     if route.if_match:
         request_headers["If-Match"] = '"1"'
     if route.idem:
         request_headers["Idempotency-Key"] = REQUEST
 
-    response_headers = {"X-Request-ID": REQUEST}
+    response_headers: dict[str, str | list[str]] = {"X-Request-ID": REQUEST}
     if route.role != "P" or route.path.startswith("/auth/"):
         response_headers["Cache-Control"] = "no-store"
     if route.etag:
         response_headers["ETag"] = '"1"'
-    if route.set_cookie:
-        cookie = (
-            "__Host-eventkit_csrf"
-            if route.operation_id == "getCsrf"
-            else "__Secure-eventkit_refresh"
-        )
-        path = "/" if route.operation_id == "getCsrf" else "/api/v1/auth"
-        value = AUTH if route.operation_id != "logout" else ""
-        max_age = {"getCsrf": 3600, "logout": 0}.get(route.operation_id, 604800)
+    cleared_refresh = (
+        '__Secure-eventkit_refresh=""; Path=/api/v1/auth; Max-Age=0; '
+        "HttpOnly; Secure; SameSite=Strict"
+    )
+    if route.operation_id == "getCsrf":
+        response_headers["Set-Cookie"] = [
+            f"__Host-eventkit_csrf_context={CONTEXT}; Path=/; Max-Age=3600; "
+            "HttpOnly; Secure; SameSite=Strict",
+            f"__Host-eventkit_csrf={CSRF}; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict",
+        ]
+    elif route.operation_id == "logout":
+        response_headers["Set-Cookie"] = cleared_refresh
+    elif route.set_cookie:
         response_headers["Set-Cookie"] = (
-            f"{cookie}={value}; Path={path}; Max-Age={max_age}; HttpOnly; Secure; SameSite=Strict"
+            f"__Secure-eventkit_refresh={REFRESH}; Path=/api/v1/auth; Max-Age=604800; "
+            "HttpOnly; Secure; SameSite=Strict"
         )
+
+    error_status, _ = AUTH_ERRORS.get(route.operation_id, (503, None))
+    error_headers = {"X-Request-ID": REQUEST, "Cache-Control": "no-store"}
+    if route.operation_id == "refresh":
+        error_headers["Set-Cookie"] = cleared_refresh
+    if error_status == 401 and route.role != "P":
+        error_headers["WWW-Authenticate"] = "Bearer"
+    if error_status == 429:
+        error_headers["Retry-After"] = "30"
 
     params = operation.get("parameters", [])
     query = (
@@ -327,7 +353,7 @@ def example_metadata(route: Planned, operation: dict[str, Any]) -> dict[str, Any
             "query": query,
         },
         "response": {"status": route.status, "headers": response_headers},
-        "error": {"status": 503, "headers": {"X-Request-ID": REQUEST, "Cache-Control": "no-store"}},
+        "error": {"status": error_status, "headers": error_headers},
     }
 
 
@@ -436,7 +462,11 @@ def artifacts() -> dict[Path, str]:
                     "items": [item | {"status": "cancelled", "version": 2}],
                 }
             example(route.operation_id, "response.json", response)
-        example(route.operation_id, "error.json", error_example(503))
+        example(
+            route.operation_id,
+            "error.json",
+            error_example(*AUTH_ERRORS.get(route.operation_id, (503, None))),
+        )
         example(route.operation_id, "metadata.json", example_metadata(route, operation))
 
     for path in ("/health/live", "/health/ready"):
@@ -471,7 +501,7 @@ def main() -> None:
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 raise SystemExit(f"Contract fixture differs: {path.relative_to(ROOT)}")
-        else:
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="\n")
 

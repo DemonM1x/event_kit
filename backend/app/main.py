@@ -8,13 +8,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
+from app.api.v1.routers import auth
 from app.api.v1.routers.health import router as health_router
-from app.api.v1.routers.planned import ROUTES, planned_router
+from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
 from app.core.config import RuntimeConfig, load_runtime_config
 from app.core.errors import AppError, domain_error, http_error, validation_error
 from app.core.http import RequestMiddleware
 from app.core.logging import configure_logging
+from app.core.security import AccessTokens, Passwords
 from app.db.session import migration_heads, runtime_engine, session_factory
 from app.services.rate_limit import PostgresRateLimiter
 
@@ -36,6 +38,15 @@ SECURITY_SCHEMES = {
         "Path=/api/v1/auth and no Domain.",
     },
 }
+AUTH_ENDPOINTS: dict[str, Callable[..., Any]] = {
+    "register": auth.register,
+    "login": auth.login,
+    "refresh": auth.refresh,
+    "logout": auth.logout,
+    "getCsrf": auth.get_csrf,
+    "getMe": auth.get_me,
+    "updateMe": auth.update_me,
+}
 
 
 def create_contract_app(
@@ -53,7 +64,7 @@ def create_contract_app(
         lifespan=lifespan,
     )
     app.include_router(health_router)
-    app.include_router(planned_router())
+    app.include_router(business_router(AUTH_ENDPOINTS))
     app.add_exception_handler(AppError, domain_error)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, http_error)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_error)  # type: ignore[arg-type]
@@ -74,7 +85,8 @@ def create_contract_app(
         async def docs() -> str:
             rows = "".join(
                 f"<li><code>{escape(route.method)} /api/v1{escape(route.path)}</code> "
-                f"{escape(route.operation_id)} (planned)</li>"
+                f"{escape(route.operation_id)}"
+                f"{'' if route.operation_id in AUTH_ENDPOINTS else ' (planned)'}</li>"
                 for route in ROUTES
             )
             return (
@@ -94,11 +106,17 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
         if not heads:
             raise RuntimeError("EventKit migration head is missing")
         engine = runtime_engine(config.database_url, config.backend.pool)
+        passwords = Passwords(config.backend.auth)
         try:
+            await passwords.start()
             sessions = session_factory(engine)
             app.state.migration_heads = heads
             app.state.engine = engine
             app.state.sessions = sessions
+            app.state.passwords = passwords
+            app.state.access_tokens = AccessTokens(
+                config.backend.auth, config.jwt_secret.get_secret_value(), clock
+            )
             app.state.limiter = PostgresRateLimiter(
                 sessions,
                 config.backend.rate,
@@ -108,7 +126,10 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
             yield
         finally:
             app.state.engine = None
-            await engine.dispose()
+            try:
+                await passwords.close()
+            finally:
+                await engine.dispose()
 
     app = create_contract_app(lifespan=lifespan, dev_docs=config.environment == "development")
     app.state.config = config

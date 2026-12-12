@@ -2993,7 +2993,6 @@
   "paths": {
     "/api/v1/auth/csrf": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getCsrf",
         "responses": {
           "200": {
@@ -3222,13 +3221,12 @@
         "x-eventkit-consumer": "api/authTransport",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/auth/login": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "login",
         "parameters": [
           {
@@ -3536,13 +3534,12 @@
         "x-eventkit-consumer": "auth/Login",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/auth/logout": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "logout",
         "parameters": [
           {
@@ -3817,13 +3814,12 @@
         "x-eventkit-consumer": "auth/Logout",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "refresh",
         "parameters": [
           {
@@ -3909,6 +3905,12 @@
                 "description": "No storage permitted",
                 "schema": {
                   "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Cleared refresh cookie",
+                "schema": {
                   "type": "string"
                 }
               },
@@ -4122,13 +4124,12 @@
         "x-eventkit-consumer": "api/authTransport",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/auth/register": {
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "register",
         "parameters": [
           {
@@ -4430,7 +4431,7 @@
         "x-eventkit-consumer": "auth/Register",
         "x-eventkit-roles": "P",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -10565,7 +10566,6 @@
     },
     "/api/v1/me": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getMe",
         "responses": {
           "200": {
@@ -10825,11 +10825,10 @@
         "x-eventkit-consumer": "auth/Profile",
         "x-eventkit-roles": "A",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "patch": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "updateMe",
         "requestBody": {
           "content": {
@@ -11099,7 +11098,7 @@
         "x-eventkit-consumer": "auth/Profile",
         "x-eventkit-roles": "A",
         "x-eventkit-stage": "P2",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },

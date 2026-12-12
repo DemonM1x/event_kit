@@ -1,8 +1,8 @@
 {
   "error": {
-    "code": "SERVICE_UNAVAILABLE",
+    "code": "EMAIL_ALREADY_EXISTS",
     "details": [],
-    "message": "Сервис временно недоступен",
+    "message": "Этот email уже зарегистрирован",
     "request_id": "10000000-0000-4000-8000-000000000013"
   }
 }

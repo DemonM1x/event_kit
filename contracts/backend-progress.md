@@ -1,10 +1,10 @@
-# Backend EventKit · P0–P1
+# Backend EventKit · P0–P2
 
 ## P0 · Bootstrap и API
 
 - `backend/pyproject.toml`, `backend/uv.lock`, `backend/Dockerfile`, Compose и CI фиксируют Python 3.12, асинхронный FastAPI/PostgreSQL 16 и режимы разработки, диагностики и тестов.
 - `backend/app/main.py` и `backend/app/api/v1/routers/` описывают 55 бизнес-операций из архитектуры и два служебных маршрута `healthLive` и `healthReady`. Readiness проверяет подключение и актуальную ревизию Alembic. Экспорт контракта работает без runtime-настроек, БД и секретов.
-- [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/) содержат роли, Bearer и cookie/CSRF, DTO, фильтры, success и error responses, ETag, If-Match, Idempotency-Key и уровни доступа. Все 55 бизнес-операций имеют статус `planned`. Исполняемые заглушки завершают валидный запрос с `503 SERVICE_UNAVAILABLE`.
+- [OpenAPI](openapi.json), [реестр](backend-api.md) и [JSON-примеры](examples/) содержат роли, Bearer и cookie/CSRF, DTO, фильтры, success и error responses, ETag, If-Match, Idempotency-Key и уровни доступа. Операции со статусом `planned` после проверок P1 отвечают `503 SERVICE_UNAVAILABLE`.
 - `config/backend.json`, `config/recommendation.json`, `config/requirement_rules.v1.json` и `.env.example` содержат валидируемые настройки, веса и правила v1. Формулы и алгоритм подбора входят в следующие этапы.
 - Alembic `0001_baseline` даёт runtime-роли право чтения ревизии. `infra/postgres/init/01-roles.sql` разделяет bootstrap, migration и runtime.
 - Применён локальный [fastapi-templates](skills.lock.md) по ревизии из `skills-lock.json`. Повторная сверка с upstream завершилась сетевым таймаутом. Установленная копия не обновлялась.
@@ -16,7 +16,7 @@
 - Alembic `0002_rate_limit_buckets` добавляет счётчики с составным ключом и индексом очистки. Лимит по IP проверяется до чтения тела. Общий лимит по пользователю доступен через `authorize` после проверки личности, которую реализует P2. Объявлены scopes для login/register/refresh, рекомендаций и телеметрии. `python -m app.scripts.cleanup_rate_limits` удаляет истёкшие окна.
 - Публичные методы, пути, operation IDs и роли сверены с §7. Изменения БД ограничены базовой ревизией и таблицей лимитов.
 
-## Проверки
+## Проверки P0–P1
 
 | Проверка | Результат |
 |---|---|
@@ -29,9 +29,36 @@
 | `docker compose config --quiet` | Пройден для базовой, debug и тестовой конфигураций |
 | Сборка и запуск Compose | Доступ к Docker Engine в WSL закрыт для текущей учётной записи |
 
-## Передача frontend и следующим этапам
+## P2 · Backend auth
 
-- После bootstrap frontend выполните `npm run generate:api` из `frontend/`. Источник типов — [OpenAPI snapshot](openapi.json), источник примеров для mocks — [JSON fixtures](examples/). Успешные ответы бизнес-операций в этих примерах описывают контракт следующего этапа.
-- Подтверждение контракта владельцем frontend, генерация TS, интеграция SPA, TLS/CSP на ingress и сквозные customer/seller сценарии ещё предстоят.
+- Реализованы `register`, `login`, `getCsrf`, `refresh`, `logout`, `getMe` и `updateMe`. Пути, operation IDs и поля запросов и ответов сохранены. OpenAPI описывает очистку refresh-cookie при `refresh 401`. Событие повторного использования refresh сохраняет отзыв семейства в PostgreSQL до ответа.
+- Миграция `0003_auth` добавляет `users`, `auth_sessions` и `refresh_tokens`. Runtime-роль обновляет только имя, хэш пароля и время изменения пользователя. Роль аккаунта устанавливается при регистрации. Использованные refresh-токены хранятся до абсолютного истечения семейства. Очистка выполняется командой `python -m app.scripts.cleanup_auth_sessions`.
+- Для FastAPI применён локальный [fastapi-templates](skills.lock.md). Параметры JWT, cookie, Argon2id и лимитов взяты из конфигурации P1. Argon2id, signed double-submit CSRF и обнаружение повторного использования refresh сверены с [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP CSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) и [RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
+
+### Проверки P2
+
+| Проверка | Результат |
+|---|---|
+| `ruff check .`, `ruff format --check .`, `mypy app`, `uv lock --check --offline` | Пройдены |
+| `export_openapi --check` и `export_contract_fixtures --check` | Пройдены |
+| `pytest` с отдельным PostgreSQL 16.2 в WSL | 75 пройдено, включая серверный E01, конкурентную регистрацию и повторное использование refresh, отзыв сессии, RBAC и лимиты |
+| `alembic upgrade 0002_rate_limit_buckets`, `alembic upgrade head`, `alembic check` | Пройдены на временной БД с переходом с P1 на P2 |
+| Argon2id на Windows, 10 операций каждого типа | Медиана 91 мс для хэширования и 90 мс для проверки при 64 МиБ, трёх проходах и одном внутреннем потоке |
+| `docker compose config --quiet` | Пройден для базовой, debug и тестовой конфигураций с синтетическими настройками. Запуск Compose ограничен доступом к Docker Engine |
+
+## P2 · Передача frontend
+
+1. Выполняйте `GET /api/v1/auth/csrf` и cookie-операции под одним Web Lock для origin. Храните `csrf_token` из JSON в памяти и передавайте его в `X-CSRF-Token`. Cookie передаёт браузер через same-origin fetch. Браузер выставляет `Origin`, а backend проверяет точное совпадение с `ALLOWED_ORIGINS`. Ответ `getCsrf` может повторить действующий токен той же привязки. Пример начального запроса включает два заголовка `Set-Cookie`. [GET /auth/csrf](examples/getCsrf/metadata.json)
+2. Отправляйте JSON на `POST /api/v1/auth/register` и `POST /api/v1/auth/login`. Регистрация возвращает `201 UserRead`, затем UI ведёт на login. Login возвращает `200 AuthResponse` и устанавливает HttpOnly refresh-cookie. После login и успешного refresh снова вызывайте `getCsrf` внутри того же Web Lock. Токен доступа храните в памяти и передавайте в `Authorization: Bearer <access_token>` для `/me` и будущих защищённых операций. [Регистрация](examples/register/metadata.json) · [Login](examples/login/metadata.json) · [Чтение профиля](examples/getMe/metadata.json) · [Изменение имени](examples/updateMe/metadata.json)
+3. При загрузке страницы выполните `getCsrf → refresh → getCsrf` и восстановите пользователя из `AuthResponse.user`. При 401 от защищённой операции используйте общий promise для refresh, повторяя исходный запрос один раз с прежним `Idempotency-Key`, если он был. При `403 CSRF_FAILED` обновите CSRF и один раз повторите cookie-операцию. При `refresh 401` сбросьте сессию и авторизуйтесь заново. При отсутствии Web Locks используйте повторный вход вместо фонового refresh. [Refresh](examples/refresh/metadata.json)
+4. Для `logout` отправляйте текущий CSRF и, если доступен, Bearer. Успех возвращает пустой `204` и очищает refresh-cookie. После очистки повторный logout использует анонимный CSRF, полученный через `getCsrf`. Очистите access и QueryClient, отмените ожидающие queries и передайте другим вкладкам событие logout через BroadcastChannel. Содержимое токенов остаётся в памяти вкладки. [Logout](examples/logout/metadata.json)
+
+Production использует `__Secure-eventkit_refresh` с `Path=/api/v1/auth` и `__Host-eventkit_csrf` и `__Host-eventkit_csrf_context` с `Path=/`. В HTTP development имена меняются на `eventkit_dev_refresh`, `eventkit_dev_csrf` и `eventkit_dev_csrf_context`, атрибут `Secure` отсутствует. Во всех средах эти cookie имеют `HttpOnly`, `SameSite=Strict` и host-only область. `Max-Age` refresh ограничен остатком срока семейства. Значения токенов в JSON-примерах синтетические и предназначены для mocks.
+
+После bootstrap frontend запустите `npm run generate:api`. Playwright E01, TLS/CSP на ingress, email verification, password reset и MFA относятся к дальнейшим этапам.
+
+## Передача остальным этапам
+
+- Источник типов — [OpenAPI snapshot](openapi.json), источник примеров для mocks — [JSON fixtures](examples/).
 - Для `DELETE /events/{event_id}` OpenAPI следует буквальной матрице §7 без обязательного If-Match. Итоговое решение перед реализацией P12 требует согласования с frontend и владельцем архитектуры.
-- См. [README](../README.md) для отдельного тестового проекта, ролей и переменных.
+- Настройка отдельного тестового проекта, ролей и переменных описана в [руководстве по локальному запуску](../docs/local-setup.md).

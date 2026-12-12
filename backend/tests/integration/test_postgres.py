@@ -1,13 +1,10 @@
 import asyncio
-import os
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from pydantic import SecretStr
 from sqlalchemy import Integer, select, text
-from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
@@ -21,27 +18,6 @@ from app.repositories.scoping import Versioned, compare_and_set
 from app.services.rate_limit import PostgresRateLimiter, Scope, bucket_key
 
 pytestmark = pytest.mark.postgres
-
-
-def isolated_dsn(variable):
-    dsn = os.getenv(variable)
-    if dsn is None:
-        pytest.skip(f"{variable} is required for isolated PostgreSQL tests")
-    db = make_url(dsn).database
-    if not db or not db.endswith("_test"):
-        pytest.fail("PostgreSQL integration database must be an isolated *_test database")
-    return dsn
-
-
-@pytest.fixture
-async def postgres(environment, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", isolated_dsn("TEST_DATABASE_URL"))
-    config = load_runtime_config()
-    engine = runtime_engine(config.database_url, config.backend.pool)
-    try:
-        yield config, engine, session_factory(engine)
-    finally:
-        await engine.dispose()
 
 
 async def test_readiness_and_runtime_role(postgres):
@@ -170,11 +146,9 @@ class Probe(Versioned):
     value: Mapped[int]
 
 
-async def test_owner_scope_and_concurrent_cas(postgres):
+async def test_owner_scope_and_concurrent_cas(postgres, migration_dsn):
     _, _, sessions = postgres
-    migration = create_async_engine(
-        SecretStr(isolated_dsn("TEST_MIGRATION_DATABASE_URL")).get_secret_value()
-    )
+    migration = create_async_engine(migration_dsn)
     row, owner, other = uuid4(), uuid4(), uuid4()
     async with migration.begin() as connection:
         await connection.run_sync(Probe.__table__.create, checkfirst=True)

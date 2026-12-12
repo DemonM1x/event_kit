@@ -1,16 +1,20 @@
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Coroutine
 from dataclasses import dataclass
 from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
+from app.core.config import RuntimeConfig
 from app.core.errors import AppError, bearer_challenge
+from app.db.models.auth import User
 from app.db.session import SessionFactory
 from app.schemas.common import Role
+from app.services.auth import AuthService
 from app.services.rate_limit import RateLimiter, Scope
 
 VERSION_HEADER = r'^"[1-9][0-9]{0,18}"$'
@@ -26,6 +30,36 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 def get_clock(request: Request) -> Clock:
     return cast(Clock, request.app.state.clock)
+
+
+def get_config(request: Request) -> RuntimeConfig:
+    return cast(RuntimeConfig, request.app.state.config)
+
+
+def get_auth_service(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AuthService:
+    return AuthService(
+        session,
+        get_config(request).backend.auth,
+        get_clock(request),
+        request.app.state.passwords,
+        request.app.state.access_tokens,
+        request.app.state.limiter,
+    )
+
+
+Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+async def bearer_token(request: Request) -> str | None:
+    if len(request.headers.getlist("authorization")) != 1:
+        return None
+    credentials = await _bearer(request)
+    return credentials.credentials if credentials else None
 
 
 def required_version(request: Request) -> int:
@@ -64,7 +98,6 @@ class Principal:
 async def authorize(
     request: Request, principal: Principal | None, allowed_roles: frozenset[Role]
 ) -> Principal:
-    # Called by the future auth dependency only after session and token verification.
     if principal is None:
         raise AppError(401, headers=bearer_challenge())
     limiter = cast(RateLimiter, request.app.state.limiter)
@@ -72,3 +105,19 @@ async def authorize(
     if principal.role not in allowed_roles:
         raise AppError(403)
     return principal
+
+
+def require_roles(*roles: Role) -> Callable[[Request, Auth], Coroutine[None, None, User]]:
+    allowed_roles = frozenset(roles)
+
+    async def current_user(request: Request, auth: Auth) -> User:
+        user = await auth.authenticated_user(await bearer_token(request))
+        if user is None:
+            raise AppError(401, headers=bearer_challenge())
+        await authorize(request, Principal(user.id, Role(user.role)), allowed_roles)
+        return user
+
+    return current_user
+
+
+CurrentUser = Annotated[User, Depends(require_roles(*Role))]

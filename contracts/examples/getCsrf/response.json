@@ -1,3 +1,3 @@
 {
-  "csrf_token": "example-auth-value"
+  "csrf_token": "example-csrf-token"
 }

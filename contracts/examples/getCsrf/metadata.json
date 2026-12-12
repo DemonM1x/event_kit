@@ -2,9 +2,10 @@
   "error": {
     "headers": {
       "Cache-Control": "no-store",
+      "Retry-After": "30",
       "X-Request-ID": "10000000-0000-4000-8000-000000000013"
     },
-    "status": 503
+    "status": 429
   },
   "request": {
     "headers": {},
@@ -14,7 +15,10 @@
   "response": {
     "headers": {
       "Cache-Control": "no-store",
-      "Set-Cookie": "__Host-eventkit_csrf=example-auth-value; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict",
+      "Set-Cookie": [
+        "__Host-eventkit_csrf_context=example-signed-anonymous-context; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict",
+        "__Host-eventkit_csrf=example-csrf-token; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict"
+      ],
       "X-Request-ID": "10000000-0000-4000-8000-000000000013"
     },
     "status": 200

@@ -43,6 +43,11 @@ ERRORS: Final = {
     503: ("SERVICE_UNAVAILABLE", "Сервис временно недоступен"),
 }
 PRECONDITION = ("PRECONDITION_REQUIRED", "Требуется заголовок If-Match")
+AUTH_MESSAGES = {
+    "INVALID_CREDENTIALS": "Неверный email или пароль",
+    "EMAIL_ALREADY_EXISTS": "Этот email уже зарегистрирован",
+    "CSRF_FAILED": "Не удалось подтвердить безопасность запроса",
+}
 
 
 class AppError(Exception):
@@ -57,6 +62,7 @@ class AppError(Exception):
         self.status = status
         default_code, self.message = PRECONDITION if status == 428 else ERRORS[status]
         self.code = code or default_code
+        self.message = AUTH_MESSAGES.get(self.code, self.message)
         self.details = details or []
         self.headers = dict(headers or {})
         super().__init__(self.code)
