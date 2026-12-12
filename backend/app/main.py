@@ -1,4 +1,6 @@
+import asyncio
 from collections.abc import AsyncIterator, Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from html import escape
 from typing import Any
@@ -8,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException
 
-from app.api.v1.routers import auth, availability, catalog, events, seller
+from app.api.v1.routers import auth, availability, catalog, events, recommendations, seller
 from app.api.v1.routers.health import router as health_router
 from app.api.v1.routers.planned import ROUTES, business_router
 from app.core.clock import Clock, utc_now
@@ -77,6 +79,10 @@ IMPLEMENTED_ENDPOINTS: dict[str, Callable[..., Any]] = {
     "listEvents": events.list_events,
     "getEvent": events.get_event,
     "updateEvent": events.update_event,
+    "listVenueCandidates": recommendations.list_venue_candidates,
+    "generateRecommendations": recommendations.generate_recommendations,
+    "listRecommendationRuns": recommendations.list_recommendation_runs,
+    "getRecommendationRun": recommendations.get_recommendation_run,
 }
 
 
@@ -138,6 +144,10 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
             raise RuntimeError("EventKit migration head is missing")
         engine = runtime_engine(config.database_url, config.backend.pool)
         passwords = Passwords(config.backend.auth)
+        rec_executor = ThreadPoolExecutor(
+            max_workers=config.engine.max_parallel_jobs,
+            thread_name_prefix="eventkit-rec",
+        )
         try:
             await passwords.start()
             sessions = session_factory(engine)
@@ -145,6 +155,8 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
             app.state.engine = engine
             app.state.sessions = sessions
             app.state.passwords = passwords
+            app.state.recommendation_executor = rec_executor
+            app.state.recommendation_semaphore = asyncio.Semaphore(config.engine.max_parallel_jobs)
             app.state.access_tokens = AccessTokens(
                 config.backend.auth, config.jwt_secret.get_secret_value(), clock
             )
@@ -157,6 +169,7 @@ def create_app(config: RuntimeConfig, *, clock: Clock = utc_now) -> FastAPI:
             yield
         finally:
             app.state.engine = None
+            rec_executor.shutdown(wait=False, cancel_futures=True)
             try:
                 await passwords.close()
             finally:

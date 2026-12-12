@@ -6763,7 +6763,6 @@
     },
     "/api/v1/events/{event_id}/recommendation-runs": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listRecommendationRuns",
         "parameters": [
           {
@@ -7111,11 +7110,10 @@
         "x-eventkit-consumer": "recommendations/History",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P10",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       },
       "post": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "generateRecommendations",
         "parameters": [
           {
@@ -7486,13 +7484,12 @@
         "x-eventkit-consumer": "recommendations/Generate",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P10",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
     "/api/v1/events/{event_id}/recommendation-runs/{run_id}": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "getRecommendationRun",
         "parameters": [
           {
@@ -7826,7 +7823,7 @@
         "x-eventkit-consumer": "recommendations/Compare",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P10",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
@@ -8172,7 +8169,6 @@
     },
     "/api/v1/events/{event_id}/venue-candidates": {
       "get": {
-        "description": "Planned business operation. Currently returns 503.",
         "operationId": "listVenueCandidates",
         "parameters": [
           {
@@ -8520,7 +8516,7 @@
         "x-eventkit-consumer": "recommendations/VenueSelect",
         "x-eventkit-roles": "C",
         "x-eventkit-stage": "P10",
-        "x-eventkit-status": "planned",
+        "x-eventkit-status": "implemented",
         "x-eventkit-strict-query": true
       }
     },
