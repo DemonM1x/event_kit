@@ -344,9 +344,7 @@ class RecommendationService:
                     rules = await self._resolve_rules(read_session)
 
                     if body.venue_id is not None:
-                        target_venue = await rec_repo.published_venue_by_id(
-                            read_session, body.venue_id
-                        )
+                        target_venue = await rec_repo.published_venue_by_id(read_session, body.venue_id)
                         snap_venues: Sequence[Venue] = (
                             [target_venue] if target_venue.city_id == snap_event.city_id else []
                         )
@@ -572,9 +570,7 @@ class RecommendationService:
             rows, total = await rec_repo.list_recommendation_runs(self.session, event_id, query)
             return make_page([_run_dto_from_model(row) for row in rows], total, query)
 
-    async def get_run(
-        self, customer_id: UUID, event_id: UUID, run_id: UUID
-    ) -> RecommendationRunRead:
+    async def get_run(self, customer_id: UUID, event_id: UUID, run_id: UUID) -> RecommendationRunRead:
         async with unit_of_work(self.session):
             await events_repo.get_event(self.session, customer_id, event_id)
             row = await rec_repo.get_recommendation_run(self.session, event_id, run_id)

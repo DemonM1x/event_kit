@@ -82,9 +82,7 @@ class RequirementRuleRecord(Base):
     divisor: Mapped[int | None] = mapped_column(Integer)
     reason_code: Mapped[str] = mapped_column(String(64))
     explanation: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class RecommendationBundle(Base):
@@ -128,9 +126,7 @@ class RecommendationRun(Base):
     event_version: Mapped[int] = mapped_column(BigInteger)
     algorithm_version: Mapped[str] = mapped_column(String(64))
     config_fingerprint: Mapped[str] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(10))
     diagnostics: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -156,7 +152,5 @@ class IdempotencyKeyRecord(Base):
     fingerprint: Mapped[str] = mapped_column(String(64))
     response_status: Mapped[int | None] = mapped_column(Integer)
     response_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

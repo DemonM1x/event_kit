@@ -235,10 +235,7 @@ async def test_venue_candidates_ordering_and_access_control(api, cities, migrati
     assert res.status_code == 200, res.text
     payload = res.json()
     assert payload["total"] == 2
-    assert [item["venue"]["id"] for item in payload["items"]] == [
-        avail_venue_id,
-        unknown_venue_id,
-    ]
+    assert [item["venue"]["id"] for item in payload["items"]] == [avail_venue_id, unknown_venue_id]
     assert payload["items"][0]["availability"] == "available"
     assert payload["items"][1]["availability"] == "unknown"
 
@@ -263,9 +260,7 @@ async def test_venue_candidates_ordering_and_access_control(api, cities, migrati
 
 
 @pytest.mark.asyncio
-async def test_generate_recommendations_golden_history_and_idempotency(
-    api, cities, migration_dsn
-):
+async def test_generate_recommendations_golden_history_and_idempotency(api, cities, migration_dsn):
     await ensure_rules_seeded(migration_dsn)
     city_id = cities["active"]
     seller_headers = await create_seller_company(api, city_id)
