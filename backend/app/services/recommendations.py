@@ -280,11 +280,7 @@ class RecommendationService:
             items: list[VenueCandidate] = []
             for _, _, _, venue, ev in window_rows:
                 venue_dto = listing_read(venue, public_companies[venue.company_id], VenueRead)
-                missing = [
-                    _requirement_dto(req)
-                    for req in ev.requirements
-                    if req.quantity_missing > 0
-                ]
+                missing = [_requirement_dto(req) for req in ev.requirements if req.quantity_missing > 0]
                 items.append(
                     VenueCandidate(
                         venue=venue_dto,
