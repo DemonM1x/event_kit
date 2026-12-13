@@ -1,3 +1,4 @@
+import { AuthShell } from '@/shared/ui/AuthShell';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { components } from '@/api/generated/schema';
@@ -30,16 +31,17 @@ export function LoginPage() {
       const user = await session.login(parsed.data);
       // Never use arbitrary URLs from navigation state.
       const from: unknown = location.state?.from;
-      const destination =
-  from === '/profile' ? '/profile' : roleHome(user.role);
+      const destination = from === '/profile' ? '/profile' : roleHome(user.role);
       void navigate(destination, { replace: true });
     } catch (error) {
       serverErrors(error, fieldNames, setError);
     }
   });
   return (
-    <section className="auth-panel">
-      <h1>Вход в EventKit</h1>
+    <AuthShell
+      title="Вход в EventKit"
+      description="Войдите, чтобы продолжить работу с мероприятиями."
+    >
       {location.state?.registered === true && <p role="status">Аккаунт создан. Теперь войдите.</p>}
       {!session.supportsRefresh && (
         <p className="notice">
@@ -78,6 +80,6 @@ export function LoginPage() {
       <p>
         Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }

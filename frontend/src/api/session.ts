@@ -36,11 +36,11 @@ export class Session {
   ) {
     this.origin = window.location.origin;
     this.lock =
-  lock === undefined
-    ? navigator.locks && window.isSecureContext
-      ? async (task) => await navigator.locks.request(LOCK_NAME, task)
-      : null
-    : lock;
+      lock === undefined
+        ? navigator.locks && window.isSecureContext
+          ? async (task) => await navigator.locks.request(LOCK_NAME, task)
+          : null
+        : lock;
     const base = new URL(config.api_base_url, this.origin);
     this.api = createClient<paths>({
       // Generated paths already contain /api/v1. Do not duplicate the prefix.
