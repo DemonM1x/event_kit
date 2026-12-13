@@ -22,5 +22,23 @@ export function postLoginPath(role: User['role'], from: unknown): string {
     )
       return from;
   }
+  if (role === 'seller' && typeof from === 'string') {
+    if (
+      [
+        '/seller/company',
+        '/seller/venues',
+        '/seller/venues/new',
+        '/seller/offers',
+        '/seller/offers/new',
+      ].includes(from)
+    )
+      return from;
+    if (
+      /^\/seller\/(?:venues|offers)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        from,
+      )
+    )
+      return from;
+  }
   return roleHome(role);
 }

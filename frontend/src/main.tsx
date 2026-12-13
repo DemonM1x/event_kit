@@ -5,6 +5,7 @@ import { loadConfig } from '@/shared/config/config';
 import './shared/styles/global.css';
 import './shared/styles/catalog.css';
 import './shared/styles/events.css';
+import './shared/styles/seller.css';
 
 async function bootstrap() {
   const element = document.getElementById('root');

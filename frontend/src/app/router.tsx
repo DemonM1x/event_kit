@@ -17,6 +17,12 @@ import { EventEditPage } from '@/pages/EventEditPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { GuestOnly, RequireAuth } from '@/features/auth/components/Guards';
 
+import {
+  SellerCompanyPage,
+  SellerListingsPage,
+  SellerListingPage,
+} from '@/features/seller/SellerPages';
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -43,6 +49,13 @@ export function AppRoutes() {
         </Route>
         <Route element={<RequireAuth role="seller" />}>
           <Route path="seller" element={<DashboardPage />} />
+          <Route path="seller/company" element={<SellerCompanyPage />} />
+          <Route path="seller/venues" element={<SellerListingsPage kind="venues" />} />
+          <Route path="seller/venues/new" element={<SellerListingPage kind="venues" create />} />
+          <Route path="seller/venues/:id" element={<SellerListingPage kind="venues" />} />
+          <Route path="seller/offers" element={<SellerListingsPage kind="offers" />} />
+          <Route path="seller/offers/new" element={<SellerListingPage kind="offers" create />} />
+          <Route path="seller/offers/:id" element={<SellerListingPage kind="offers" />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

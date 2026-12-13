@@ -54,6 +54,19 @@ export function PublicLayout() {
                 </NavLink>
               </>
             )}
+            {auth.user?.role === 'seller' && (
+              <>
+                <NavLink className="nav-link" to="/seller/company">
+                  Компания
+                </NavLink>
+                <NavLink className="nav-link" to="/seller/venues">
+                  Мои площадки
+                </NavLink>
+                <NavLink className="nav-link" to="/seller/offers">
+                  Мои предложения
+                </NavLink>
+              </>
+            )}
             {auth.user ? (
               <>
                 <NavLink className="nav-link" to={roleHome(auth.user.role)}>

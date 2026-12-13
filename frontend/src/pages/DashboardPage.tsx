@@ -27,13 +27,13 @@ const sellerModules = [
   },
   {
     icon: 'box',
-    title: 'Предложения',
+    title: 'Мои предложения',
     description: 'Товары, оборудование и услуги для мероприятий.',
   },
   {
     icon: 'calendar',
-    title: 'Календарь и заявки',
-    description: 'Управление доступностью и запросами клиентов.',
+    title: 'Мои площадки',
+    description: 'Управление площадками и календарём доступности.',
   },
 ] as const;
 
@@ -51,7 +51,7 @@ export function DashboardPage() {
           <h2>{`Здравствуйте,\u00a0${user.name}!`}</h2>
           <p>
             {seller
-              ? 'Ваш аккаунт готов к работе. Управляйте профилем и изучайте каталог.'
+              ? 'Управляйте компанией, публикуйте площадки и предложения.'
               : 'Планируйте мероприятия, сохраняйте параметры и изучайте каталог.'}
           </p>
           <ButtonLink variant="light" to="/profile">
@@ -88,7 +88,7 @@ export function DashboardPage() {
           <h2>Возможности кабинета</h2>
           <p>
             {seller
-              ? 'Эти разделы находятся в разработке.'
+              ? 'Управляйте своими предложениями и доступностью.'
               : 'Создавайте мероприятия. Остальные возможности появятся позже.'}
           </p>
         </div>
@@ -101,11 +101,26 @@ export function DashboardPage() {
                 <Icon name={module.icon} />
               </span>
               <span className="tag">
-                {!seller && module.title === 'Мои мероприятия' ? 'Доступно' : 'Скоро'}
+                {seller || module.title === 'Мои мероприятия' ? 'Доступно' : 'Скоро'}
               </span>
             </div>
             <h3>{module.title}</h3>
             <p>{module.description}</p>
+            {seller && (
+              <ButtonLink
+                to={
+                  module.title === 'Моя компания'
+                    ? '/seller/company'
+                    : module.title === 'Мои площадки'
+                      ? '/seller/venues'
+                      : '/seller/offers'
+                }
+                variant="secondary"
+                className="event-module-link"
+              >
+                Открыть <Icon name="arrow" />
+              </ButtonLink>
+            )}
             {!seller && module.title === 'Мои мероприятия' && (
               <ButtonLink to="/customer/events" variant="secondary" className="event-module-link">
                 Открыть <Icon name="arrow" />
