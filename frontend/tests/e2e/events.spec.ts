@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { components } from '../../src/api/generated/schema';
 import { localDateTime } from '../../src/features/events/utils/time';
 
-// Use a disposable local/test database: this test creates a persistent event.
+// Use a disposable local/test database: event deletion is not implemented yet.
 test('F4 customer creates, reads and edits a real event', async ({ page, request }) => {
   test.setTimeout(60_000);
   const referenceResponse = await request.get('/api/v1/reference');

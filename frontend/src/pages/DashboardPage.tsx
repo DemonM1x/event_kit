@@ -21,11 +21,6 @@ const customerModules = [
 ] as const;
 const sellerModules = [
   {
-    icon: 'box',
-    title: 'Входящие заявки',
-    description: 'Просмотр и обработка запросов заказчиков.',
-  },
-  {
     icon: 'venue',
     title: 'Моя компания',
     description: 'Информация о компании и её площадках.',
@@ -105,7 +100,9 @@ export function DashboardPage() {
               <span className="step-icon">
                 <Icon name={module.icon} />
               </span>
-              <span className="tag">Доступно</span>
+              <span className="tag">
+                {seller || module.title !== 'Мои заявки' ? 'Доступно' : 'Скоро'}
+              </span>
             </div>
             <h3>{module.title}</h3>
             <p>{module.description}</p>
@@ -116,9 +113,7 @@ export function DashboardPage() {
                     ? '/seller/company'
                     : module.title === 'Мои площадки'
                       ? '/seller/venues'
-                      : module.title === 'Входящие заявки'
-                        ? '/seller/inquiries'
-                        : '/seller/offers'
+                      : '/seller/offers'
                 }
                 variant="secondary"
                 className="event-module-link"
@@ -126,12 +121,8 @@ export function DashboardPage() {
                 Открыть <Icon name="arrow" />
               </ButtonLink>
             )}
-            {!seller && (
-              <ButtonLink
-                to={module.title === 'Мои заявки' ? '/customer/inquiries' : '/customer/events'}
-                variant="secondary"
-                className="event-module-link"
-              >
+            {!seller && module.title !== 'Мои заявки' && (
+              <ButtonLink to="/customer/events" variant="secondary" className="event-module-link">
                 {module.title === 'Подбор комплектов' ? 'Выбрать мероприятие' : 'Открыть'}{' '}
                 <Icon name="arrow" />
               </ButtonLink>

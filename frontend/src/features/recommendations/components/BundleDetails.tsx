@@ -1,12 +1,11 @@
 import { Link } from 'react-router';
 import { money, priceUnit, requirements } from '@/features/catalog/utils/labels';
 import { priorities } from '@/features/events/utils/form';
-import { ButtonLink } from '@/shared/ui/ButtonLink';
 import { Icon } from '@/shared/ui/Icon';
 import { Availability } from './RecommendationState';
 import { budgetShare, strategies, type Bundle } from '../utils/model';
 
-export function BundleDetails({ bundle, inquiryPath }: { bundle: Bundle; inquiryPath?: string }) {
+export function BundleDetails({ bundle }: { bundle: Bundle }) {
   const venue = bundle.lines.find((line) => line.listing_type === 'venue');
   return (
     <article className="event-panel rec-bundle" aria-labelledby={`bundle-${bundle.id}`}>
@@ -128,15 +127,6 @@ export function BundleDetails({ bundle, inquiryPath }: { bundle: Bundle; inquiry
           </ul>
         </details>
       )}
-      <div className="iq-bundle-action">
-        {inquiryPath ? (
-          <ButtonLink to={inquiryPath}>
-            Выбрать комплект <Icon name="arrow" />
-          </ButtonLink>
-        ) : (
-          <p className="muted">Отправка заявки недоступна для этого расчёта.</p>
-        )}
-      </div>
     </article>
   );
 }

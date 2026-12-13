@@ -19,7 +19,6 @@ import {
   RecommendationLoading,
 } from './components/RecommendationState';
 import { PAGE_SIZE, pageOffset, runState, stateLabels } from './utils/model';
-import { canRequest } from '@/features/inquiries/model';
 import { useCurrentTime } from './utils/useCurrentTime';
 
 function Header({
@@ -300,15 +299,7 @@ export function RecommendationRunPage() {
           </div>
           <div className="rec-bundles">
             {run.bundles.map((bundle) => (
-              <BundleDetails
-                key={bundle.id}
-                bundle={bundle}
-                inquiryPath={
-                  canRequest(run, bundle, event.data.version, event.data.starts_at, now)
-                    ? `/customer/events/${id}/recommendations/${runId}/bundles/${bundle.id}/inquiry`
-                    : undefined
-                }
-              />
+              <BundleDetails key={bundle.id} bundle={bundle} />
             ))}
           </div>
         </>

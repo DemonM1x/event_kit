@@ -1,4 +1,3 @@
-import { DeleteEventPanel } from '@/features/inquiries/DeleteEventPanel';
 import { useParams } from 'react-router';
 import { useReference } from '@/features/catalog/api/queries';
 import { useEvent } from '@/features/events/api/queries';
@@ -46,13 +45,9 @@ export function EventDetailPage() {
           <ButtonLink to={`/customer/events/${event.id}/venues`} variant="secondary">
             Выбрать площадку <Icon name="arrow" />
           </ButtonLink>
-          <ButtonLink to="/customer/inquiries" variant="secondary">
-            Мои заявки
-          </ButtonLink>
           <p className="muted">Подбор не создаёт бронирование.</p>
         </aside>
       </div>
-      <DeleteEventPanel id={event.id} title={event.title} />
     </section>
   );
 }
