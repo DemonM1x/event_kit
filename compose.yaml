@@ -8,7 +8,7 @@ x-backend-image: &backend-image
 
 services:
   db:
-    image: postgres:16.15-bookworm
+    image: postgres:16.15-alpine3.23
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
@@ -92,7 +92,10 @@ services:
     ports:
       - "127.0.0.1:${FRONTEND_PORT:?Set FRONTEND_PORT}:5173"
     volumes:
-      - ./frontend:/app/frontend:ro
+      - ./frontend/src:/app/frontend/src:ro
+      - ./frontend/public:/app/frontend/public:ro
+      - ./frontend/index.html:/app/frontend/index.html:ro
+      - ./frontend/vite.config.ts:/app/frontend/vite.config.ts:ro
       - frontend_node_modules:/app/frontend/node_modules
       - ./contracts:/app/contracts:ro
     networks: [app_net, frontend_net]
@@ -116,8 +119,11 @@ networks:
 
 volumes:
   postgres_data:
+    name: ${COMPOSE_PROJECT_NAME}_postgres_data_alpine
   backend_venv:
+    name: ${COMPOSE_PROJECT_NAME}_backend_venv_alpine
   frontend_node_modules:
+    name: ${COMPOSE_PROJECT_NAME}_frontend_node_modules_alpine
 
 secrets:
   jwt:

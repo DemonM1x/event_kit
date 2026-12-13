@@ -10,6 +10,8 @@
 | `MIGRATION_DATABASE_URL` | `postgresql+asyncpg://eventkit_migrator:<migration-password>@db:5432/eventkit` |
 | `*_SECRET_FILE` в `.env` | Пути на хосте. Compose подключает три отдельных файла только к backend. |
 
+Если `migrate` сообщает `invalid MIGRATION_DATABASE_URL`, проверьте, что в `.env` указан полный URL с ролью `eventkit_migrator`, её паролем, адресом `db:5432` и именем БД. `docker compose config --quiet` проверяет Compose, а формат URL проверяет Alembic при запуске.
+
 Создайте три файла секретов с разными base64url-значениями, каждое из 32 случайных байт или больше. Например, на Linux/macOS с OpenSSL:
 
 ```sh
@@ -33,7 +35,15 @@ docker compose exec backend python -m app.scripts.cleanup_rate_limits
 docker compose exec backend python -m app.scripts.cleanup_auth_sessions
 ```
 
-Ожидаемое состояние после старта. `db` и `backend` healthy, `migrate` exited (0). Логи доступны через `docker compose logs backend migrate`. Для CORS и будущего frontend используйте один browser origin. Frontend будет использовать `FRONTEND_PROXY_TARGET=http://backend:8000` в `app_net` и зависимость от healthy backend.
+После запуска `db`, `backend` и `frontend` показывают `healthy`, а `migrate` завершится с кодом `0`. Интерфейс доступен по `PUBLIC_ORIGIN`, по умолчанию `http://localhost:5173`. Vite проксирует `/api` и `/health` в backend. Логи доступны через `docker compose logs db migrate backend frontend`.
+
+### Обновление с Debian-образов
+
+PostgreSQL на Alpine использует отдельный том `${COMPOSE_PROJECT_NAME}_postgres_data_alpine`. У стандартного проекта это `eventkit_postgres_data_alpine`. Старый том `eventkit_postgres_data` сохраняется. Если в нём есть данные, сделайте логический экспорт через `pg_dump -Fc` на старом PostgreSQL. В новом стеке сначала запустите `db`, восстановите архив через `pg_restore`, затем запускайте остальные сервисы. Физические файлы базы зависят от реализации локалей и порядка сортировки в образе.
+
+Для Python и Node.js предусмотрены отдельные Alpine-тома зависимостей. При первом запуске Compose заполнит их из образов пакетами под musl. Vite следит за изменениями `src`, `public`, `index.html` и `vite.config.ts` через bind mounts. Для изменений файлов, скопированных при сборке, пересоберите `frontend`.
+
+Лимиты CPU и памяти задаются в `.env` через `BACKEND_CPUS`, `BACKEND_MEMORY`, `FRONTEND_CPUS`, `FRONTEND_MEMORY`, `POSTGRES_CPUS` и `POSTGRES_MEMORY`. Проверьте фактическое потребление командой `docker stats --no-stream`. Для проверки TypeScript и сборки frontend при лимите 512 МБ можно передать `NODE_OPTIONS=--max-old-space-size=352`, а для Vitest задать `npm run test:run -- --maxWorkers=1`.
 
 ### Диагностический запуск с loopback-портами
 

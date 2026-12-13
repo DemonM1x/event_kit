@@ -46,6 +46,8 @@ if context.is_offline_mode():
 else:
     try:
         asyncio.run(run_online())
-    except (ConfigError, SQLAlchemyError, OSError) as exc:
+    except ConfigError:
+        raise SystemExit("EventKit migration failed: invalid MIGRATION_DATABASE_URL") from None
+    except (SQLAlchemyError, OSError) as exc:
         # Never pass SQL or input values to diagnostic output.
         raise SystemExit(f"EventKit migration failed ({type(exc).__name__})") from None
