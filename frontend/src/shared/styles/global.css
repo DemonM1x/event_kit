@@ -128,6 +128,9 @@ button:not(:disabled):active,
   margin-inline: auto;
 }
 .site-header {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   border-bottom: 1px solid var(--border);
   background: var(--canvas);
 }
@@ -722,6 +725,10 @@ p {
   font-size: 0.77rem;
   color: var(--muted);
 }
+.auth-form small.field-error {
+  color: var(--danger);
+  font-weight: 600;
+}
 .auth-form button {
   margin-top: 1.1rem;
   background: var(--terracotta);
@@ -955,6 +962,90 @@ p {
     align-items: flex-start;
     flex-direction: column;
     gap: 0.5rem;
+  }
+}
+/* Keep the account action anchored to the brand, outside the navigation. */
+.header-content--signed-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'brand logout'
+    'nav nav';
+  align-items: center;
+  width: calc(100% - 3rem);
+  max-width: 94rem;
+  min-width: 0;
+  gap: 0.45rem 1rem;
+}
+.header-content--signed-in > .brand {
+  grid-area: brand;
+  justify-self: start;
+}
+.header-content--signed-in > .auth-nav {
+  grid-area: nav;
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.25rem 1rem;
+}
+.header-content--signed-in > .logout-button {
+  grid-area: logout;
+  justify-self: end;
+  align-self: center;
+  white-space: nowrap;
+}
+.header-content--signed-in .nav-link {
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+/* Keep the full desktop header on one row, including laptop viewports. */
+@media (min-width: 1024px) {
+  .header-content--signed-in {
+    display: flex;
+    flex-direction: row;
+    width: calc(100% - 2rem);
+    max-width: 110rem;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: clamp(0.65rem, 1.15vw, 1.35rem);
+  }
+  .header-content--signed-in > .auth-nav {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    gap: clamp(0.5rem, 0.85vw, 1rem);
+    overflow-x: auto;
+    padding: 5px;
+    scrollbar-width: thin;
+  }
+  .header-content--signed-in .nav-link {
+    flex: 0 0 auto;
+    font-size: clamp(0.75rem, 0.97vw, 0.92rem);
+  }
+  .header-content--signed-in > .brand {
+    flex: 0 0 auto;
+    font-size: clamp(1.3rem, 1.8vw, 1.58rem);
+  }
+  .header-content--signed-in > .logout-button {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    padding-inline: clamp(0.65rem, 1vw, 1.1rem);
+  }
+}
+@media (max-width: 650px) {
+  .header-content--signed-in {
+    width: calc(100% - 2rem);
+  }
+  .header-content--signed-in > .logout-button {
+    font-size: 0.82rem;
+    padding: 0.55rem 0.8rem;
+    min-height: 42px;
+  }
+  .header-content--signed-in .nav-link {
+    font-size: 0.83rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

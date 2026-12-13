@@ -490,6 +490,11 @@ async def test_generate_version_conflict_timeout_and_rate_limit(
     # 3. Per-user rate limit (5/min/user) -> 429 RATE_LIMITED with Retry-After
     rl_headers, _ = await api.account("customer")
     rl_event_id = await create_customer_event(api, rl_headers, city_id, budget_minor=500_000)
+    # Keep all six requests in one fixed rate-limit window, even on slow CI runners.
+    limiter = api.app.state.limiter
+    fixed_now = limiter.clock()
+    monkeypatch.setattr(limiter, "clock", lambda: fixed_now)
+
     for _ in range(5):
         ok = await api.client.post(
             f"/api/v1/events/{rl_event_id}/recommendation-runs",
@@ -504,4 +509,5 @@ async def test_generate_version_conflict_timeout_and_rate_limit(
         headers=rl_headers | {"Idempotency-Key": str(uuid4())},
     )
     assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
     assert "Retry-After" in limited.headers

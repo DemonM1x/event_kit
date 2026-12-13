@@ -90,10 +90,53 @@ describe('public routing and F1 auth', () => {
     expect(await screen.findByText('Аккаунт создан. Теперь войдите.')).toBeVisible();
     expect(session.getSnapshot().status).toBe('anonymous');
   });
+  it('keeps seller logout outside navigation', async () => {
+    await renderAt('/seller', 'seller');
+    const navigation = screen.getByRole('navigation', { name: 'Основная навигация' });
+    expect(navigation).not.toContainElement(screen.getByRole('button', { name: 'Выйти' }));
+    expect(screen.getByRole('link', { name: 'Входящие заявки' })).toBeVisible();
+  });
+  it('opens incoming inquiries from the seller navigation', async () => {
+    server.use(http.get(`${base}/seller/company`, () => new HttpResponse(null, { status: 404 })));
+    await renderAt('/seller', 'seller');
+    const link = screen.getByRole('link', { name: 'Входящие заявки' });
+    expect(link).toHaveAttribute('href', '/seller/inquiries');
+    await userEvent.setup().click(link);
+    expect(await screen.findByRole('heading', { name: 'Входящие заявки' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Сначала создайте компанию' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).not.toBeInTheDocument();
+  });
+  it('opens inquiries from the customer navigation', async () => {
+    server.use(http.get(`${base}/inquiries`, () => HttpResponse.json({ items: [], total: 0, offset: 0, limit: 12 })));
+    await renderAt('/customer', 'customer');
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Мои заявки' }));
+    expect(await screen.findByRole('heading', { name: 'Мои заявки' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Заявок пока нет' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).not.toBeInTheDocument();
+  });
+  it('rejects an unknown domain zone in the registration form', async () => {
+    await renderAt('/register');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Имя'), 'Ирина Пример');
+    await user.type(screen.getByLabelText('Электронная почта'), '1@mail.comcom');
+    await user.type(screen.getByLabelText('Пароль', { exact: true }), 'valid-password');
+    await user.click(screen.getByRole('button', { name: 'Создать аккаунт' }));
+    expect(await screen.findByText('Проверьте доменную зону электронной почты')).toBeVisible();
+  });
   it('blocks invalid registration before making an HTTP request', async () => {
     await renderAt('/register');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Создать аккаунт' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Создать аккаунт' }));
     expect(await screen.findByText('Введите корректную почту')).toBeVisible();
-    expect(screen.getByText('От 12 до 128 символов')).toBeVisible();
+    const hints = screen.getAllByText('От 8 до 128 символов');
+    expect(hints).toHaveLength(1);
+    expect(hints[0]).toHaveClass('field-error');
+    const password = screen.getByLabelText('Пароль', { exact: true });
+    expect(password).toHaveAttribute('aria-invalid', 'true');
+    await user.type(password, '1234567');
+    expect(hints[0]).toHaveClass('field-error');
+    await user.type(password, '8');
+    expect(hints[0]).not.toHaveClass('field-error');
+    expect(password).toHaveAttribute('aria-invalid', 'false');
   });
 });

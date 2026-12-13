@@ -3,7 +3,11 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { components } from '@/api/generated/schema';
 import { useSession } from '@/features/auth/context';
-import { registerSchema } from '@/features/auth/schemas/forms';
+import {
+  REGISTRATION_PASSWORD_LENGTH,
+  REGISTRATION_PASSWORD_MIN,
+  registerSchema,
+} from '@/features/auth/schemas/forms';
 import { serverErrors, validationErrors } from '@/features/auth/form-errors';
 import { FieldError } from '@/features/auth/components/FormFeedback';
 
@@ -18,10 +22,13 @@ export function RegisterPage() {
     register,
     handleSubmit,
     setError,
+    clearErrors,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<Fields>({
     defaultValues: { role: searchParams.get('role') === 'seller' ? 'seller' : 'customer' },
   });
+  const passwordLengthError = errors.password?.message === REGISTRATION_PASSWORD_LENGTH;
   const submit = handleSubmit(async (values) => {
     const parsed = registerSchema.safeParse(values);
     if (!parsed.success) {
@@ -70,12 +77,29 @@ export function RegisterPage() {
           required
           aria-invalid={!!errors.password}
           aria-describedby={
-            errors.password ? 'password-hint register-password-error' : 'password-hint'
+            errors.password && !passwordLengthError
+              ? 'password-hint register-password-error'
+              : 'password-hint'
           }
-          {...register('password')}
+          {...register('password', {
+            onChange: () => {
+              if (passwordLengthError) {
+                const length = [...getValues('password')].length;
+                if (length >= REGISTRATION_PASSWORD_MIN && length <= 128) clearErrors('password');
+              }
+            },
+          })}
         />
-        <small id="password-hint">От 12 до 128 символов.</small>
-        <FieldError id="register-password-error" message={errors.password?.message} />
+        <small
+          id="password-hint"
+          className={passwordLengthError ? 'field-error' : undefined}
+          role={passwordLengthError ? 'alert' : undefined}
+        >
+          {REGISTRATION_PASSWORD_LENGTH}
+        </small>
+        {!passwordLengthError && (
+          <FieldError id="register-password-error" message={errors.password?.message} />
+        )}
         <label htmlFor="register-role">Тип аккаунта</label>
         <select
           id="register-role"
