@@ -101,6 +101,17 @@ export function PublicLayout() {
               </>
             )}
           </nav>
+          {auth.user && (
+            <button
+              className="button button--secondary logout-button"
+              type="button"
+              disabled={busy}
+              onClick={() => void logout()}
+            >
+              {busy ? 'Выходим…' : 'Выйти'}
+              <Icon name="logout" />
+            </button>
+          )}
         </div>
       </header>
       <main id="main" className="container main-content" tabIndex={-1}>

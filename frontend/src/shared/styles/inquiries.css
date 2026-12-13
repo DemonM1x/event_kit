@@ -1,0 +1,181 @@
+/* F7.0: use existing EventKit tokens and shared controls. */
+.iq-page {
+  min-width: 0;
+}
+.iq-heading {
+  margin-top: clamp(2rem, 4vw, 3rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+.iq-list,
+.iq-summary,
+.iq-form,
+.iq-list-card {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  align-content: start;
+}
+.iq-list {
+  gap: 1.25rem;
+}
+.iq-list-card h2,
+.iq-list-card h3,
+.iq-summary h2,
+.iq-form h2 {
+  margin: 0;
+}
+.iq-list-card p,
+.iq-summary p,
+.iq-form p,
+.iq-confirm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.iq-row,
+.iq-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.iq-filter {
+  margin-bottom: 1.5rem;
+  align-items: end;
+}
+.iq-filter label,
+.iq-field {
+  display: grid;
+  gap: 0.55rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.iq-filter select,
+.iq-field input,
+.iq-field textarea {
+  background: var(--surface);
+  color: var(--ink);
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1rem;
+  font: inherit;
+  font-weight: 400;
+}
+.iq-field textarea {
+  resize: vertical;
+}
+.iq-form fieldset {
+  display: grid;
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.iq-form fieldset:disabled {
+  opacity: 0.75;
+}
+.iq-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.iq-page > .event-panel + .event-panel,
+.iq-page > .iq-detail-grid + .event-panel,
+.iq-page > .iq-detail-grid,
+.iq-section-title,
+.iq-danger-zone {
+  margin-top: 2rem;
+}
+.iq-section-title {
+  margin-bottom: 1.25rem;
+}
+.iq-status {
+  border-radius: var(--radius-sm);
+  background: var(--icon-surface);
+  color: var(--icon-ink);
+  padding: 0.45rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.iq-status--accepted {
+  color: var(--success);
+}
+.iq-status--pending,
+.iq-status--partial {
+  color: var(--accent);
+}
+.iq-status--rejected,
+.iq-status--cancelled {
+  color: var(--muted);
+}
+.iq-amount {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.iq-lines {
+  display: grid;
+  gap: 0.9rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.iq-lines li {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.iq-id {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.iq-message {
+  background: var(--icon-surface);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.iq-message p {
+  margin-top: 0.5rem;
+}
+.iq-confirm,
+.iq-error {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 0.8rem;
+}
+.iq-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.iq-danger-zone {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.iq-danger-zone h2,
+.iq-danger-zone p {
+  margin: 0;
+}
+.iq-bundle-action {
+  margin-top: 1.25rem;
+}
+@media (max-width: 740px) {
+  .iq-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .iq-filter label {
+    flex: 1 1 100%;
+  }
+  .iq-row > .button {
+    max-width: 100%;
+  }
+}
