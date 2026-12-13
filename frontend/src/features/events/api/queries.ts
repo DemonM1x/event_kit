@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { unwrap } from '@/api/errors';
+import { ApiError, unwrap } from '@/api/errors';
 import { useApi, useAuth, useSession } from '@/features/auth/context';
 import type { EventRead, EventWrite } from '../utils/form';
 
@@ -64,6 +64,40 @@ export function useSaveEvent(original?: EventRead) {
         cache.invalidateQueries({ queryKey: ['events', userId, 'list'] }),
         cache.invalidateQueries({ queryKey: ['recommendations', userId, saved.id] }),
       ]);
+    },
+  });
+}
+
+export function useDeleteEvent(id: string) {
+  const session = useSession();
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const userId = user?.id;
+  return useMutation({
+    retry: false,
+    mutationFn: async () => {
+      const current = session.getSnapshot().user;
+      if (!userId || current?.id !== userId || current.role !== 'customer')
+        throw new Error('Сессия изменена.');
+      const result = await session.api.DELETE('/api/v1/events/{event_id}', {
+        params: { path: { event_id: id } },
+      });
+      // 204 has no response body: do not call unwrap here.
+      if (!result.response.ok)
+        throw new ApiError(result.response.status, result.error, result.response.headers);
+      if (session.getSnapshot().user?.id !== userId)
+        throw new DOMException('Session changed', 'AbortError');
+    },
+    onSuccess: () => {
+      if (session.getSnapshot().user?.id !== userId) return;
+      void cache.invalidateQueries({ queryKey: ['events', userId, 'list'] });
+      // Active detail is left alone until navigation. Mark it stale without refetching.
+      void cache.invalidateQueries({
+        queryKey: ['events', userId, 'detail', id],
+        refetchType: 'none',
+      });
+      cache.removeQueries({ queryKey: ['recommendations', userId, id] });
+      void cache.invalidateQueries({ queryKey: ['inquiries', userId] });
     },
   });
 }

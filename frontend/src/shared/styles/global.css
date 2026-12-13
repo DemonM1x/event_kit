@@ -957,6 +957,65 @@ p {
     gap: 0.5rem;
   }
 }
+/* Keep account actions separate from the growing navigation. */
+.header-content--signed-in {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: min(100% - 3rem, 94rem);
+  gap: 1rem;
+}
+.header-content--signed-in .auth-nav {
+  justify-content: center;
+  gap: 0.35rem 0.65rem;
+}
+.header-content--signed-in .nav-link,
+.header-content--signed-in .logout-button {
+  white-space: nowrap;
+}
+.header-content--signed-in .nav-link {
+  font-size: 0.86rem;
+}
+.header-content--signed-in .logout-button {
+  justify-self: end;
+}
+@media (max-width: 1399px) {
+  .header-content--signed-in {
+    width: min(100% - 3rem, 76rem);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand logout'
+      'nav nav';
+    gap: 0.5rem 1rem;
+  }
+  .header-content--signed-in > .brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+  .header-content--signed-in > .auth-nav {
+    grid-area: nav;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .header-content--signed-in > .logout-button {
+    grid-area: logout;
+  }
+}
+@media (max-width: 650px) {
+  .header-content--signed-in {
+    width: calc(100% - 2rem);
+    align-items: center;
+  }
+  .header-content--signed-in .logout-button {
+    font-size: 0.82rem;
+    padding: 0.55rem 0.8rem;
+  }
+  .header-content--signed-in .nav-link {
+    font-size: 0.83rem;
+  }
+  .header-content--signed-in .auth-nav {
+    gap: 0.25rem 0.85rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

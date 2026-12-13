@@ -19,6 +19,13 @@ import {
   RecommendationsPage,
   RecommendationRunPage,
 } from '@/features/recommendations/RecommendationPages';
+import {
+  CustomerInquiriesPage,
+  CustomerInquiryPage,
+  SellerInquiriesPage,
+  SellerInquiryPage,
+  InquiryCreatePage,
+} from '@/features/inquiries/InquiryPages';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { GuestOnly, RequireAuth } from '@/features/auth/components/Guards';
 
@@ -46,6 +53,12 @@ export function AppRoutes() {
         </Route>
         <Route element={<RequireAuth role="customer" />}>
           <Route path="customer" element={<DashboardPage />} />
+          <Route path="customer/inquiries" element={<CustomerInquiriesPage />} />
+          <Route path="customer/inquiries/:id" element={<CustomerInquiryPage />} />
+          <Route
+            path="customer/events/:id/recommendations/:runId/bundles/:bundleId/inquiry"
+            element={<InquiryCreatePage />}
+          />
           <Route path="customer/favorites" element={<FavoritesPage />} />
           <Route path="customer/events" element={<EventsPage />} />
           <Route path="customer/events/new" element={<EventCreatePage />} />
@@ -60,6 +73,8 @@ export function AppRoutes() {
         </Route>
         <Route element={<RequireAuth role="seller" />}>
           <Route path="seller" element={<DashboardPage />} />
+          <Route path="seller/inquiries" element={<SellerInquiriesPage />} />
+          <Route path="seller/inquiries/:id" element={<SellerInquiryPage />} />
           <Route path="seller/company" element={<SellerCompanyPage />} />
           <Route path="seller/venues" element={<SellerListingsPage kind="venues" />} />
           <Route path="seller/venues/new" element={<SellerListingPage kind="venues" create />} />
