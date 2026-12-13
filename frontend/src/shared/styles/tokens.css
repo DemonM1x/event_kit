@@ -1,0 +1,42 @@
+/* EventKit F2 — brand colors and semantic design tokens. */
+:root {
+  --ink: #050517;
+  --terracotta: #cf5c36;
+  --sand: #efc88b;
+  --canvas: #f6edd2;
+  --surface: #faf4e3;
+  --icon-surface: #f6edd8;
+  --icon-ink: #554c40;
+  --muted: #65616c;
+  --border: #e6dfd5;
+  --accent: #a63e20;
+  --danger: #a21b18;
+  --success: #246145;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+  --shadow: 0 16px 48px rgb(5 5 23 / 7%);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration: 200ms;
+}
+
+/* A softer greeting on the dark welcome banner. */
+.dashboard-welcome h2 {
+  color: var(--surface);
+  letter-spacing: -0.025em;
+}
+
+/* Milk-colored text on all primary buttons, including landing, auth and catalog CTAs. */
+.button--primary,
+.auth-form button,
+.catalog-page .button--primary {
+  color: var(--surface);
+}
+
+/* Subtle icon tiles on the landing page and in both dashboards. */
+.home-page .step-card .step-icon,
+.home-page .kit-item-icon,
+.dashboard .dashboard-module .step-icon {
+  background: var(--icon-surface);
+  color: var(--icon-ink);
+}

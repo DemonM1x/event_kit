@@ -1,3 +1,4 @@
+import { AuthShell } from '@/shared/ui/AuthShell';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { components } from '@/api/generated/schema';
@@ -5,7 +6,7 @@ import { useSession } from '@/features/auth/context';
 import { loginSchema } from '@/features/auth/schemas/forms';
 import { serverErrors, validationErrors } from '@/features/auth/form-errors';
 import { FieldError } from '@/features/auth/components/FormFeedback';
-import { roleHome } from '@/features/auth/routes';
+import { postLoginPath } from '@/features/auth/routes';
 
 type Fields = components['schemas']['LoginRequest'];
 const fieldNames = ['email', 'password'] as const;
@@ -30,16 +31,17 @@ export function LoginPage() {
       const user = await session.login(parsed.data);
       // Never use arbitrary URLs from navigation state.
       const from: unknown = location.state?.from;
-      const destination =
-  from === '/profile' ? '/profile' : roleHome(user.role);
+      const destination = postLoginPath(user.role, from);
       void navigate(destination, { replace: true });
     } catch (error) {
       serverErrors(error, fieldNames, setError);
     }
   });
   return (
-    <section className="auth-panel">
-      <h1>Вход в EventKit</h1>
+    <AuthShell
+      title="Вход в EventKit"
+      description="Войдите, чтобы продолжить работу с мероприятиями."
+    >
       {location.state?.registered === true && <p role="status">Аккаунт создан. Теперь войдите.</p>}
       {!session.supportsRefresh && (
         <p className="notice">
@@ -78,6 +80,6 @@ export function LoginPage() {
       <p>
         Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }

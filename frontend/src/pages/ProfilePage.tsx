@@ -1,3 +1,4 @@
+import { AuthShell } from '@/shared/ui/AuthShell';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -39,10 +40,17 @@ function ProfileForm({ user }: { user: User }) {
     }
   });
   return (
-    <section className="auth-panel">
-      <h1>Профиль</h1>
-      <p>Почта: {user.email}</p>
-      <p>Роль: {user.role === 'seller' ? 'Поставщик' : 'Заказчик'}</p>
+    <AuthShell title="Профиль" description="Управляйте личными данными своего аккаунта.">
+      <dl className="profile-details">
+        <div>
+          <dt>Почта</dt>
+          <dd>{user.email}</dd>
+        </div>
+        <div>
+          <dt>Роль</dt>
+          <dd>{user.role === 'seller' ? 'Поставщик' : 'Заказчик'}</dd>
+        </div>
+      </dl>
       <form className="auth-form" noValidate onSubmit={(event) => void submit(event)}>
         <label htmlFor="profile-name">Имя</label>
         <input
@@ -60,7 +68,7 @@ function ProfileForm({ user }: { user: User }) {
         </button>
         {saved && <p role="status">Изменения сохранены.</p>}
       </form>
-    </section>
+    </AuthShell>
   );
 }
 

@@ -1,5 +1,6 @@
+import { AuthShell } from '@/shared/ui/AuthShell';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { components } from '@/api/generated/schema';
 import { useSession } from '@/features/auth/context';
 import { registerSchema } from '@/features/auth/schemas/forms';
@@ -12,12 +13,15 @@ const fieldNames = ['name', 'email', 'password', 'role'] as const;
 export function RegisterPage() {
   const session = useSession();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Fields>({ defaultValues: { role: 'customer' } });
+  } = useForm<Fields>({
+    defaultValues: { role: searchParams.get('role') === 'seller' ? 'seller' : 'customer' },
+  });
   const submit = handleSubmit(async (values) => {
     const parsed = registerSchema.safeParse(values);
     if (!parsed.success) {
@@ -32,8 +36,10 @@ export function RegisterPage() {
     }
   });
   return (
-    <section className="auth-panel">
-      <h1>Регистрация</h1>
+    <AuthShell
+      title="Регистрация"
+      description="Выберите тип аккаунта и создайте своё пространство в EventKit."
+    >
       <form className="auth-form" noValidate onSubmit={(event) => void submit(event)}>
         <label htmlFor="register-name">Имя</label>
         <input
@@ -89,6 +95,6 @@ export function RegisterPage() {
       <p>
         Уже есть аккаунт? <Link to="/login">Войти</Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }
