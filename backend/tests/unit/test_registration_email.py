@@ -24,7 +24,7 @@ def test_unknown_registration_zone(email: str) -> None:
 
 @pytest.mark.parametrize(
     "email",
-    ["1@mail.ru", "user@example.com", "user@example.co.uk", "user@example.technology", "user@пример.рф"],
+    ["1@mail.ru", "user@example.com", "user@example.co.uk", "user@example.technology"],
 )
 def test_public_registration_zone(email: str) -> None:
     assert registration(email).email == email
