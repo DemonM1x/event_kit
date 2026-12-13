@@ -14,6 +14,11 @@ import { EventsPage } from '@/pages/EventsPage';
 import { EventCreatePage } from '@/pages/EventCreatePage';
 import { EventDetailPage } from '@/pages/EventDetailPage';
 import { EventEditPage } from '@/pages/EventEditPage';
+import {
+  VenueCandidatesPage,
+  RecommendationsPage,
+  RecommendationRunPage,
+} from '@/features/recommendations/RecommendationPages';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { GuestOnly, RequireAuth } from '@/features/auth/components/Guards';
 
@@ -46,6 +51,12 @@ export function AppRoutes() {
           <Route path="customer/events/new" element={<EventCreatePage />} />
           <Route path="customer/events/:id" element={<EventDetailPage />} />
           <Route path="customer/events/:id/edit" element={<EventEditPage />} />
+          <Route path="customer/events/:id/venues" element={<VenueCandidatesPage />} />
+          <Route path="customer/events/:id/recommendations" element={<RecommendationsPage />} />
+          <Route
+            path="customer/events/:id/recommendations/:runId"
+            element={<RecommendationRunPage />}
+          />
         </Route>
         <Route element={<RequireAuth role="seller" />}>
           <Route path="seller" element={<DashboardPage />} />

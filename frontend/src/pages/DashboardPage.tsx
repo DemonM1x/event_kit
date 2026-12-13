@@ -89,7 +89,7 @@ export function DashboardPage() {
           <p>
             {seller
               ? 'Управляйте своими предложениями и доступностью.'
-              : 'Создавайте мероприятия. Остальные возможности появятся позже.'}
+              : 'Создавайте мероприятия и подбирайте совместимые комплекты.'}
           </p>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function DashboardPage() {
                 <Icon name={module.icon} />
               </span>
               <span className="tag">
-                {seller || module.title === 'Мои мероприятия' ? 'Доступно' : 'Скоро'}
+                {seller || module.title !== 'Мои заявки' ? 'Доступно' : 'Скоро'}
               </span>
             </div>
             <h3>{module.title}</h3>
@@ -121,9 +121,10 @@ export function DashboardPage() {
                 Открыть <Icon name="arrow" />
               </ButtonLink>
             )}
-            {!seller && module.title === 'Мои мероприятия' && (
+            {!seller && module.title !== 'Мои заявки' && (
               <ButtonLink to="/customer/events" variant="secondary" className="event-module-link">
-                Открыть <Icon name="arrow" />
+                {module.title === 'Подбор комплектов' ? 'Выбрать мероприятие' : 'Открыть'}{' '}
+                <Icon name="arrow" />
               </ButtonLink>
             )}
           </article>

@@ -38,14 +38,14 @@ export function EventDetailPage() {
             <Icon name="layers" />
           </span>
           <h2>Следующий шаг</h2>
-          <p>
-            Подбор площадки и совместимых комплектов появится на следующем этапе развития
-            конструктора.
-          </p>
-          <ButtonLink to="/venues" variant="secondary">
-            Посмотреть каталог <Icon name="arrow" />
+          <p>Подберите совместимые площадки, оборудование и услуги с учётом параметров события.</p>
+          <ButtonLink to={`/customer/events/${event.id}/recommendations`}>
+            Подобрать комплект <Icon name="arrow" />
           </ButtonLink>
-          <p className="muted">Просмотр каталога не создаёт бронирование.</p>
+          <ButtonLink to={`/customer/events/${event.id}/venues`} variant="secondary">
+            Выбрать площадку <Icon name="arrow" />
+          </ButtonLink>
+          <p className="muted">Подбор не создаёт бронирование.</p>
         </aside>
       </div>
     </section>

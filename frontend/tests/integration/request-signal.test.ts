@@ -21,7 +21,8 @@ describe('Node fetch and jsdom signal compatibility', () => {
     try {
       const result = await cache.fetchQuery({
         queryKey: ['reference-signal-test'],
-        queryFn: async ({ signal }) => unwrap(await session.api.GET('/api/v1/reference', { signal })),
+        queryFn: async ({ signal }) =>
+          unwrap(await session.api.GET('/api/v1/reference', { signal })),
       });
       expect(result).toEqual(reference);
     } finally {

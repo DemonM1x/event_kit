@@ -60,7 +60,10 @@ export function useSaveEvent(original?: EventRead) {
     onSuccess: async (saved) => {
       if (session.getSnapshot().user?.id !== userId) return;
       cache.setQueryData(['events', userId, 'detail', saved.id], saved);
-      await cache.invalidateQueries({ queryKey: ['events', userId, 'list'] });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['events', userId, 'list'] }),
+        cache.invalidateQueries({ queryKey: ['recommendations', userId, saved.id] }),
+      ]);
     },
   });
 }

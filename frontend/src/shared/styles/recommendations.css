@@ -1,0 +1,305 @@
+/* F6: use the approved shared palette; no independent surface or action colors. */
+.rec-page {
+  display: grid;
+  gap: clamp(1.3rem, 3vw, 2.4rem);
+  min-width: 0;
+}
+.rec-page > .button {
+  justify-self: start;
+}
+.rec-header {
+  padding-block: 0.5rem;
+}
+.rec-header h1 {
+  margin-block: 0.8rem 1.4rem;
+}
+.rec-header .intro {
+  max-width: 42rem;
+}
+.rec-event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.rec-event-meta strong {
+  color: var(--ink);
+}
+.rec-toolbar,
+.rec-actions,
+.rec-card-top {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rec-toolbar p,
+.rec-actions p,
+.rec-card-top p {
+  margin: 0;
+}
+.rec-card-top {
+  justify-content: space-between;
+}
+.rec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.2rem;
+}
+.rec-candidate,
+.rec-bundle {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition:
+    border-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
+}
+.rec-candidate h2,
+.rec-bundle h2 {
+  font-size: clamp(1.25rem, 2.6vw, 1.65rem);
+}
+.rec-candidate h2 a,
+.rec-lines a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.rec-candidate h2 a:hover,
+.rec-lines a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.rec-candidate p,
+.rec-bundle p,
+.rec-generate p,
+.rec-history-row p,
+.rec-status p {
+  margin: 0;
+}
+.rec-candidate--selected {
+  border-color: var(--terracotta);
+  box-shadow: 0 0 0 1px var(--terracotta);
+}
+.rec-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  padding: 0.85rem 0 0;
+  margin-top: auto;
+  font-weight: 650;
+}
+.rec-radio input {
+  accent-color: var(--accent);
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+.rec-amount {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rec-availability {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.rec-availability--available,
+.rec-positive {
+  color: var(--success);
+}
+.rec-availability--unknown {
+  color: var(--accent);
+}
+.rec-availability--unavailable {
+  color: var(--danger);
+}
+.rec-note {
+  border: 1px solid var(--border);
+  background: var(--icon-surface);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  color: var(--ink);
+}
+.rec-note p:last-child,
+.rec-note ul:last-child {
+  margin-bottom: 0;
+}
+.rec-disclosure {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.rec-disclosure summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.rec-disclosure[open] summary {
+  margin-bottom: 1rem;
+}
+.rec-explanations,
+.rec-note ul {
+  padding-left: 1.2rem;
+  margin: 0.6rem 0;
+}
+.rec-explanations li + li,
+.rec-note li + li {
+  margin-top: 0.4rem;
+}
+.rec-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+.rec-lines li {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 0.35rem;
+}
+.rec-lines li:last-child {
+  border-bottom: 0;
+}
+.rec-lines a {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.rec-coverage {
+  padding: 0.35rem 0;
+}
+.rec-total {
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+}
+.rec-progress {
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--border);
+}
+.rec-progress span {
+  height: 100%;
+  display: block;
+  background: var(--terracotta);
+  transition: width var(--duration) var(--ease);
+}
+.rec-generate,
+.rec-empty,
+.rec-history {
+  display: grid;
+  gap: 1.2rem;
+}
+.rec-generate h2 {
+  margin: 0.6rem 0 0.75rem;
+}
+.rec-status,
+.rec-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+.rec-status > div,
+.rec-history-row > div {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+.rec-status p,
+.rec-history-row p {
+  margin-top: 0.45rem;
+}
+.rec-section-heading {
+  padding-top: 0.35rem;
+}
+.rec-bundles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.2rem;
+  align-items: start;
+}
+.rec-comparison h2 {
+  margin-bottom: 0.75rem;
+}
+.rec-table-wrap {
+  overflow-x: auto;
+}
+.rec-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.91rem;
+}
+.rec-table th,
+.rec-table td {
+  min-width: 9rem;
+  padding: 0.85rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.rec-table thead th {
+  color: var(--ink);
+}
+.rec-table tbody th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.rec-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.rec-footnote {
+  margin: 0;
+  max-width: 52rem;
+}
+.rec-page .button--primary {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--surface);
+}
+@media (hover: hover) {
+  .rec-page .button--primary:hover {
+    background: #e27450;
+    border-color: #e27450;
+  }
+  .rec-candidate:hover {
+    border-color: var(--terracotta);
+  }
+}
+.rec-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .rec-page .rec-actions > *,
+  .rec-page .rec-toolbar > .button {
+    width: 100%;
+  }
+  .rec-status > .button,
+  .rec-history-row > .button {
+    width: 100%;
+  }
+  .rec-table th,
+  .rec-table td {
+    min-width: 7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-page *,
+  .rec-page *::before,
+  .rec-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

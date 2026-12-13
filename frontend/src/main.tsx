@@ -6,6 +6,7 @@ import './shared/styles/global.css';
 import './shared/styles/catalog.css';
 import './shared/styles/events.css';
 import './shared/styles/seller.css';
+import './shared/styles/recommendations.css';
 
 async function bootstrap() {
   const element = document.getElementById('root');
