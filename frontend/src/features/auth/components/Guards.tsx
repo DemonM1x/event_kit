@@ -2,7 +2,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import type { User } from '@/api/session';
 import { useAuth, useSession } from '../context';
 
-import { roleHome } from '../routes';
+import { postLoginPath, roleHome } from '../routes';
 
 function SessionPending() {
   const auth = useAuth();
@@ -33,9 +33,5 @@ export function GuestOnly() {
   const location = useLocation();
   if (auth.status === 'loading') return <p role="status">Проверяем сессию…</p>;
   const from: unknown = location.state?.from;
-  return auth.user ? (
-    <Navigate to={from === '/profile' ? '/profile' : roleHome(auth.user.role)} replace />
-  ) : (
-    <Outlet />
-  );
+  return auth.user ? <Navigate to={postLoginPath(auth.user.role, from)} replace /> : <Outlet />;
 }

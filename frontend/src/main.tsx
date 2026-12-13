@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { loadConfig } from '@/shared/config/config';
 import './shared/styles/global.css';
+import './shared/styles/catalog.css';
+import './shared/styles/events.css';
 
 async function bootstrap() {
   const element = document.getElementById('root');

@@ -4,7 +4,9 @@
   --terracotta: #cf5c36;
   --sand: #efc88b;
   --canvas: #f6edd2;
-  --surface: #fffcf7;
+  --surface: #faf4e3;
+  --icon-surface: #f6edd8;
+  --icon-ink: #554c40;
   --muted: #65616c;
   --border: #e6dfd5;
   --accent: #a63e20;
@@ -18,28 +20,23 @@
   --duration: 200ms;
 }
 
-/* Warmer milk-colored surfaces on landing, account pages and dashboards. */
-.home-page,
-.auth-shell,
-.dashboard .dashboard-module {
-  --surface: #faf4e3;
-}
-
 /* A softer greeting on the dark welcome banner. */
 .dashboard-welcome h2 {
-  color: #faf4e3;
+  color: var(--surface);
   letter-spacing: -0.025em;
 }
 
-/* Milk-colored label and arrow on the main landing CTA. */
-.home-page .hero-actions .button--primary {
-  color: #faf4e3;
+/* Milk-colored text on all primary buttons, including landing, auth and catalog CTAs. */
+.button--primary,
+.auth-form button,
+.catalog-page .button--primary {
+  color: var(--surface);
 }
 
 /* Subtle icon tiles on the landing page and in both dashboards. */
 .home-page .step-card .step-icon,
 .home-page .kit-item-icon,
 .dashboard .dashboard-module .step-icon {
-  background: #f6edd8;
-  color: #554c40;
+  background: var(--icon-surface);
+  color: var(--icon-ink);
 }

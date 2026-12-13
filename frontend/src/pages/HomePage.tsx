@@ -54,12 +54,16 @@ export function HomePage() {
                 <Icon name="arrow" />
               </ButtonLink>
             )}
-            <a className="button button--secondary" href="#how-it-works">
+            <ButtonLink variant="secondary" to="/venues">
+              Открыть каталог
+              <Icon name="arrow" />
+            </ButtonLink>
+            <a className="catalog-how-link" href="#how-it-works">
               Как это работает
             </a>
           </div>
           <p className="hero-note">
-            <span className="status-dot" /> Сейчас доступны регистрация и личный кабинет.
+            <span className="status-dot" /> Каталог площадок, оборудования и услуг уже доступен.
           </p>
         </div>
         <KitPreview />

@@ -49,17 +49,48 @@ export function DashboardPage() {
         <div>
           <p className="eyebrow">Добро пожаловать</p>
           <h2>{`Здравствуйте,\u00a0${user.name}!`}</h2>
-          <p>Ваш аккаунт готов к работе. Пока вы можете управлять личным профилем.</p>
+          <p>
+            {seller
+              ? 'Ваш аккаунт готов к работе. Управляйте профилем и изучайте каталог.'
+              : 'Планируйте мероприятия, сохраняйте параметры и изучайте каталог.'}
+          </p>
           <ButtonLink variant="light" to="/profile">
-            Редактировать профиль<Icon name="arrow" />
+            Редактировать профиль
+            <Icon name="arrow" />
           </ButtonLink>
         </div>
         <Icon name="spark" className="dashboard-star" />
       </div>
+      <div className="dashboard-catalog-actions">
+        {!seller && (
+          <ButtonLink to="/customer/events/new">
+            Создать мероприятие
+            <Icon name="arrow" />
+          </ButtonLink>
+        )}
+        <ButtonLink to="/venues" variant="secondary">
+          Каталог площадок
+          <Icon name="arrow" />
+        </ButtonLink>
+        <ButtonLink to="/offers" variant="secondary">
+          Оборудование и услуги
+          <Icon name="arrow" />
+        </ButtonLink>
+        {!seller && (
+          <ButtonLink to="/customer/favorites" variant="secondary">
+            Избранное
+            <Icon name="arrow" />
+          </ButtonLink>
+        )}
+      </div>
       <div className="section-heading dashboard-heading">
         <div>
           <h2>Возможности кабинета</h2>
-          <p>Эти разделы находятся в разработке.</p>
+          <p>
+            {seller
+              ? 'Эти разделы находятся в разработке.'
+              : 'Создавайте мероприятия. Остальные возможности появятся позже.'}
+          </p>
         </div>
       </div>
       <div className="step-grid">
@@ -69,10 +100,17 @@ export function DashboardPage() {
               <span className="step-icon">
                 <Icon name={module.icon} />
               </span>
-              <span className="tag">Скоро</span>
+              <span className="tag">
+                {!seller && module.title === 'Мои мероприятия' ? 'Доступно' : 'Скоро'}
+              </span>
             </div>
             <h3>{module.title}</h3>
             <p>{module.description}</p>
+            {!seller && module.title === 'Мои мероприятия' && (
+              <ButtonLink to="/customer/events" variant="secondary" className="event-module-link">
+                Открыть <Icon name="arrow" />
+              </ButtonLink>
+            )}
           </article>
         ))}
       </div>

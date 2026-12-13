@@ -17,3 +17,4 @@ config/*.local.json
 .uv-python/
 .venv/
 .ruff_cache/
+INSTALL-F2.md

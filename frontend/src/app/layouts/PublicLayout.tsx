@@ -38,6 +38,22 @@ export function PublicLayout() {
             <NavLink className="nav-link" to="/" end>
               Главная
             </NavLink>
+            <NavLink className="nav-link" to="/venues">
+              Площадки
+            </NavLink>
+            <NavLink className="nav-link" to="/offers">
+              Оборудование и услуги
+            </NavLink>
+            {auth.user?.role === 'customer' && (
+              <>
+                <NavLink className="nav-link" to="/customer/events">
+                  Мои мероприятия
+                </NavLink>
+                <NavLink className="nav-link" to="/customer/favorites">
+                  Избранное
+                </NavLink>
+              </>
+            )}
             {auth.user ? (
               <>
                 <NavLink className="nav-link" to={roleHome(auth.user.role)}>

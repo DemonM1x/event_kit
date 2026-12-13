@@ -6,6 +6,15 @@ import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { VenuesPage } from '@/pages/VenuesPage';
+import { OffersPage } from '@/pages/OffersPage';
+import { VenueDetailPage } from '@/pages/VenueDetailPage';
+import { OfferDetailPage } from '@/pages/OfferDetailPage';
+import { EventsPage } from '@/pages/EventsPage';
+import { EventCreatePage } from '@/pages/EventCreatePage';
+import { EventDetailPage } from '@/pages/EventDetailPage';
+import { EventEditPage } from '@/pages/EventEditPage';
+import { FavoritesPage } from '@/pages/FavoritesPage';
 import { GuestOnly, RequireAuth } from '@/features/auth/components/Guards';
 
 export function AppRoutes() {
@@ -13,6 +22,10 @@ export function AppRoutes() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="venues" element={<VenuesPage />} />
+        <Route path="venues/:id" element={<VenueDetailPage />} />
+        <Route path="offers" element={<OffersPage />} />
+        <Route path="offers/:id" element={<OfferDetailPage />} />
         <Route element={<GuestOnly />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
@@ -22,6 +35,11 @@ export function AppRoutes() {
         </Route>
         <Route element={<RequireAuth role="customer" />}>
           <Route path="customer" element={<DashboardPage />} />
+          <Route path="customer/favorites" element={<FavoritesPage />} />
+          <Route path="customer/events" element={<EventsPage />} />
+          <Route path="customer/events/new" element={<EventCreatePage />} />
+          <Route path="customer/events/:id" element={<EventDetailPage />} />
+          <Route path="customer/events/:id/edit" element={<EventEditPage />} />
         </Route>
         <Route element={<RequireAuth role="seller" />}>
           <Route path="seller" element={<DashboardPage />} />
