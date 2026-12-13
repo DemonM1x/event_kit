@@ -190,14 +190,14 @@ async def test_registration_constraints_and_concurrent_duplicate(browser, postgr
     assert success.json()["role"] == "seller"
     assert_error(duplicate, 409, "EMAIL_ALREADY_EXISTS")
 
-    for password in ("x" * 11, "🙂" * 129, "x" * 129):
+    for password in ("x" * 7, "🙂" * 129, "x" * 129):
         response = await client.post(
             f"{AUTH}/register", json=registration(password=password), headers=csrf
         )
         assert_error(response, 422, "VALIDATION_ERROR")
     now.value += timedelta(minutes=1)
     minimum = await client.post(
-        f"{AUTH}/register", json=registration(password="x" * 12), headers=csrf
+        f"{AUTH}/register", json=registration(password="x" * 8), headers=csrf
     )
     assert minimum.status_code == 201
     async with sessions() as session:

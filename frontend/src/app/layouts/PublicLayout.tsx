@@ -32,7 +32,11 @@ export function PublicLayout() {
         К содержанию
       </a>
       <header className="site-header">
-        <div className="container header-content">
+        <div
+          className={
+            auth.user ? 'container header-content header-content--signed-in' : 'container header-content'
+          }
+        >
           <Brand />
           <nav className="auth-nav" aria-label="Основная навигация">
             <NavLink className="nav-link" to="/" end>
@@ -49,6 +53,9 @@ export function PublicLayout() {
                 <NavLink className="nav-link" to="/customer/events">
                   Мои мероприятия
                 </NavLink>
+                <NavLink className="nav-link" to="/customer/inquiries">
+                  Мои заявки
+                </NavLink>
                 <NavLink className="nav-link" to="/customer/favorites">
                   Избранное
                 </NavLink>
@@ -56,6 +63,9 @@ export function PublicLayout() {
             )}
             {auth.user?.role === 'seller' && (
               <>
+                <NavLink className="nav-link" to="/seller/inquiries">
+                  Входящие заявки
+                </NavLink>
                 <NavLink className="nav-link" to="/seller/company">
                   Компания
                 </NavLink>
@@ -69,21 +79,12 @@ export function PublicLayout() {
             )}
             {auth.user ? (
               <>
-                <NavLink className="nav-link" to={roleHome(auth.user.role)}>
+                <NavLink className="nav-link" to={roleHome(auth.user.role)} end>
                   Личный кабинет
                 </NavLink>
                 <NavLink className="nav-link" to="/profile">
                   Профиль
                 </NavLink>
-                <button
-                  className="button button--secondary logout-button"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void logout()}
-                >
-                  {busy ? 'Выходим…' : 'Выйти'}
-                  <Icon name="logout" />
-                </button>
               </>
             ) : auth.status === 'loading' ? (
               <span className="muted" role="status">
@@ -101,6 +102,17 @@ export function PublicLayout() {
               </>
             )}
           </nav>
+          {auth.user && (
+            <button
+              className="button button--secondary logout-button"
+              type="button"
+              disabled={busy}
+              onClick={() => void logout()}
+            >
+              {busy ? 'Выходим…' : 'Выйти'}
+              <Icon name="logout" />
+            </button>
+          )}
         </div>
       </header>
       <main id="main" className="container main-content" tabIndex={-1}>

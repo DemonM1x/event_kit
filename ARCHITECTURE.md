@@ -167,7 +167,7 @@ EventKit/
 
 ### 6.2 User/Auth/Company
 
-- `RegisterRequest={name: string(2..100), email: email(<=254), password: string(12..128 characters, <=512 UTF-8 bytes), role: Role}`. Не trim и не нормализовать пароль. Email trim + lowercase (единая политика приложения). `LoginRequest={email,password}`. `UserRead={id,name,email,role,created_at}`. `UserPatch={name?}`. `AuthResponse={access_token,token_type:"bearer",expires_in:900,user:UserRead}`. Refresh token никогда не находится в JSON.
+- `RegisterRequest={name: string(2..100), email: email(<=254), password: string(8..128 characters, <=512 UTF-8 bytes), role: Role}`. Не trim и не нормализовать пароль. Email trim + lowercase (единая политика приложения). `LoginRequest={email,password}`. `UserRead={id,name,email,role,created_at}`. `UserPatch={name?}`. `AuthResponse={access_token,token_type:"bearer",expires_in:900,user:UserRead}`. Refresh token никогда не находится в JSON.
 - `CompanyWrite={name:2..160,description:0..3000,contact_email:email,contact_phone?:string nullable(<=32),city_ids:UUID[1..20] unique}`. `CompanyRead=EntityMeta+CompanyWrite`; `PublicCompanyRead={id,name,description,city_ids}`. Телефон — проверяемый формат E.164 (+ и до 15 цифр), email контакта не виден анонимам. PATCH по whitelist, `version` передаётся через If-Match, не в body.
 
 ### 6.3 Event
