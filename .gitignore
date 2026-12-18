@@ -1,5 +1,6 @@
 *.pptx
 *.docx
+*.xlsx
 *.env
 .env.*
 !.env.example
