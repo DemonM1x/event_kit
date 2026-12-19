@@ -13,12 +13,12 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    http::{AppState, RequestId, no_head},
+    http::{AppState, RequestId, method_not_allowed_with_get},
     input::{StrictJson, single_header},
 };
 
 use super::{
-    AuthService,
+    AuthService, Role,
     dto::{Login, ProfilePatch, Registration, UserRead},
     security::refresh_digest,
     service::{Authenticated, Grant},
@@ -26,15 +26,22 @@ use super::{
 
 const COOKIE_PATH: &str = "/api/v1/auth";
 
-pub(crate) fn routes(auth: Arc<AuthService>) -> Router<AppState> {
+pub(crate) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/auth/register", post(register))
         .route("/api/v1/auth/login", post(login))
         .route("/api/v1/auth/refresh", post(refresh))
         .route("/api/v1/auth/logout", post(logout))
-        .route("/api/v1/auth/csrf", get(get_csrf).head(no_head))
-        .route("/api/v1/me", get(get_me).patch(update_me).head(no_head))
-        .layer(Extension(auth))
+        .route(
+            "/api/v1/auth/csrf",
+            get(get_csrf).head(method_not_allowed_with_get),
+        )
+        .route(
+            "/api/v1/me",
+            get(get_me)
+                .patch(update_me)
+                .head(method_not_allowed_with_get),
+        )
 }
 
 struct Cookies<'a> {
@@ -193,6 +200,20 @@ impl FromRequestParts<AppState> for CurrentUser {
         Ok(Self(
             auth_from_parts(parts)?.authenticated_user(token).await?,
         ))
+    }
+}
+
+pub(crate) struct Seller(pub Uuid);
+
+impl FromRequestParts<AppState> for Seller {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, AppError> {
+        let CurrentUser(current) = CurrentUser::from_request_parts(parts, state).await?;
+        if current.user.role != Role::Seller {
+            return Err(AppError::new(StatusCode::FORBIDDEN));
+        }
+        Ok(Self(current.user.id))
     }
 }
 

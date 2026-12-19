@@ -7,9 +7,9 @@ use std::{
 };
 
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     body::{self, Body},
-    extract::{ConnectInfo, Request, State},
+    extract::{ConnectInfo, MatchedPath, Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
@@ -27,7 +27,8 @@ use crate::{
     db::{self, DbPool},
     error::AppError,
     input::{ParsedJson, guard_query, single_header, strict_json, uuid_header},
-    rate::{RateLimiter, Scope},
+    rate::{Clock, RateLimiter, Scope},
+    seller,
 };
 
 pub const OPENAPI: &str = include_str!("../../contracts/openapi.json");
@@ -40,6 +41,7 @@ const HEADERS: &str =
 pub struct AppState {
     pub pool: DbPool,
     pub limiter: RateLimiter,
+    pub clock: Arc<dyn Clock>,
     pub limits: HttpConfig,
     pub allowed_origins: Vec<HeaderValue>,
     pub trusted_proxies: Vec<IpNet>,
@@ -50,13 +52,21 @@ pub struct RequestId(pub Uuid);
 
 pub fn app(state: AppState, auth: Arc<AuthService>, environment: Environment) -> Router {
     let mut routes = Router::new()
-        .route("/health/live", get(live).head(no_head))
-        .route("/health/ready", get(ready).head(no_head))
-        .merge(auth::http::routes(auth));
+        .route("/health/live", get(live).head(method_not_allowed_with_get))
+        .route(
+            "/health/ready",
+            get(ready).head(method_not_allowed_with_get),
+        )
+        .merge(auth::http::routes())
+        .merge(seller::http::routes())
+        .layer(Extension(auth));
     if environment == Environment::Development {
         routes = routes
-            .route("/openapi.json", get(openapi).head(no_head))
-            .route("/docs", get(docs).head(no_head));
+            .route(
+                "/openapi.json",
+                get(openapi).head(method_not_allowed_with_get),
+            )
+            .route("/docs", get(docs).head(method_not_allowed_with_get));
     }
     with_http_layer(routes, state)
 }
@@ -68,7 +78,7 @@ pub fn with_http_layer(routes: Router<AppState>, state: AppState) -> Router {
         .with_state(state)
 }
 
-pub(crate) async fn no_head() -> impl IntoResponse {
+pub(crate) async fn method_not_allowed_with_get() -> impl IntoResponse {
     (
         [(header::ALLOW, "GET")],
         AppError::new(StatusCode::METHOD_NOT_ALLOWED),
@@ -119,7 +129,11 @@ async fn request_layer(
     let origin = single_header(headers, "origin")
         .filter(|value| state.allowed_origins.contains(value))
         .cloned();
-    let operation = match (request.method(), request.uri().path()) {
+    let path = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map_or_else(|| request.uri().path(), MatchedPath::as_str);
+    let operation = match (request.method(), path) {
         (&Method::GET, "/health/live") => Some("healthLive"),
         (&Method::GET, "/health/ready") => Some("healthReady"),
         (&Method::GET, "/api/v1/auth/csrf") => Some("getCsrf"),
@@ -129,6 +143,20 @@ async fn request_layer(
         (&Method::POST, "/api/v1/auth/logout") => Some("logout"),
         (&Method::GET, "/api/v1/me") => Some("getMe"),
         (&Method::PATCH, "/api/v1/me") => Some("updateMe"),
+        (&Method::GET, "/api/v1/reference") => Some("getReference"),
+        (&Method::GET, "/api/v1/seller/company") => Some("getSellerCompany"),
+        (&Method::POST, "/api/v1/seller/company") => Some("createCompany"),
+        (&Method::PATCH, "/api/v1/seller/company") => Some("updateCompany"),
+        (&Method::GET, "/api/v1/seller/venues") => Some("listSellerVenues"),
+        (&Method::POST, "/api/v1/seller/venues") => Some("createVenue"),
+        (&Method::GET, "/api/v1/seller/venues/{venue_id}") => Some("getSellerVenue"),
+        (&Method::PATCH, "/api/v1/seller/venues/{venue_id}") => Some("updateVenue"),
+        (&Method::POST, "/api/v1/seller/venues/{venue_id}/status") => Some("setVenueStatus"),
+        (&Method::GET, "/api/v1/seller/offers") => Some("listSellerOffers"),
+        (&Method::POST, "/api/v1/seller/offers") => Some("createOffer"),
+        (&Method::GET, "/api/v1/seller/offers/{offer_id}") => Some("getSellerOffer"),
+        (&Method::PATCH, "/api/v1/seller/offers/{offer_id}") => Some("updateOffer"),
+        (&Method::POST, "/api/v1/seller/offers/{offer_id}/status") => Some("setOfferStatus"),
         _ => None,
     };
     let get_only = matches!(
@@ -422,6 +450,7 @@ mod tests {
         let state = AppState {
             limiter: RateLimiter::new(pool.clone(), rate, b"fixture", Arc::new(SystemClock))
                 .unwrap(),
+            clock: Arc::new(SystemClock),
             pool,
             limits,
             allowed_origins: Vec::new(),

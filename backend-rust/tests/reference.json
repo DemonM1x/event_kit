@@ -5,6 +5,9 @@
   "examples_git_tree": "a1d15a26b10abbff43365cff2db15419eeb0a0c9",
   "alembic_head": "0012_inquiry_lifecycle",
   "implemented_operations": [
-    "healthLive", "healthReady", "register", "login", "refresh", "logout", "getCsrf", "getMe", "updateMe"
+    "healthLive", "healthReady", "register", "login", "refresh", "logout", "getCsrf", "getMe", "updateMe",
+    "getReference", "getSellerCompany", "createCompany", "updateCompany",
+    "listSellerVenues", "createVenue", "getSellerVenue", "updateVenue", "setVenueStatus",
+    "listSellerOffers", "createOffer", "getSellerOffer", "updateOffer", "setOfferStatus"
   ]
 }

@@ -78,10 +78,11 @@ impl AppError {
     }
 
     pub fn validation(details: Vec<ErrorDetail>) -> Self {
-        Self {
-            details,
-            ..Self::new(StatusCode::UNPROCESSABLE_ENTITY)
-        }
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY).with_details(details)
+    }
+
+    pub fn with_details(self, details: Vec<ErrorDetail>) -> Self {
+        Self { details, ..self }
     }
 
     pub fn rate_limited(retry_after: u64) -> Self {

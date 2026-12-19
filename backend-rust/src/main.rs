@@ -84,7 +84,7 @@ async fn run() -> Result<(), String> {
             config.backend.auth,
             &config.jwt_secret,
             &config.csrf_secret,
-            clock,
+            clock.clone(),
         )
         .await
         .map_err(|_| "Could not configure authentication")?,
@@ -92,6 +92,7 @@ async fn run() -> Result<(), String> {
     let state = AppState {
         pool: pool.clone(),
         limiter,
+        clock,
         limits: config.backend.http,
         allowed_origins: config.allowed_origins,
         trusted_proxies: config.trusted_proxies,

@@ -275,6 +275,7 @@ async fn extractor_errors_precede_handler_side_effects() {
         AppState {
             pool,
             limiter,
+            clock: Arc::new(TestClock(AtomicI64::new(0))),
             limits: HttpConfig {
                 body_bytes: 65_536,
                 query_bytes: 4096,

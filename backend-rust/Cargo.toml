@@ -14,7 +14,7 @@ required-features = ["postgres-tests"]
 
 [dependencies]
 argon2 = "0.5.3"
-axum = { version = "0.8.8", default-features = false, features = ["http1", "json", "tokio"] }
+axum = { version = "0.8.8", default-features = false, features = ["http1", "json", "matched-path", "tokio"] }
 base64 = "0.22.1"
 chrono = { version = "0.4.43", default-features = false, features = ["std"] }
 deadpool = { version = "0.12.3", default-features = false, features = ["managed", "rt_tokio_1"] }
