@@ -1,0 +1,13 @@
+services:
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:?Use an isolated backend port}:8000"
+    networks: [app_net, db_net, http_test_net]
+  db:
+    ports:
+      - "127.0.0.1::5432"
+    networks: [db_net, db_test_net]
+
+networks:
+  http_test_net:
+  db_test_net:

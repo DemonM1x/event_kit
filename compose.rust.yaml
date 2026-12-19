@@ -1,0 +1,28 @@
+services:
+  backend:
+    image: eventkit-backend-rust:local
+    build:
+      context: .
+      dockerfile: backend-rust/Dockerfile
+      target: runtime
+    environment:
+      BACKEND_BIND_ADDR: 0.0.0.0:8000
+      UVICORN_HOST: !reset null
+      UVICORN_PORT: !reset null
+      RECOMMENDATION_CONFIG_PATH: !reset null
+      RECOMMENDATION_CONFIG_LOCAL_PATH: !reset null
+      REQUIREMENT_RULES_PATH: !reset null
+      RECOMMENDATION_TIMEOUT_SECONDS: !reset null
+    volumes: !override
+      - ./config:/app/config:ro
+    healthcheck:
+      test: ["CMD", "eventkit-backend", "--check-ready"]
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend-rust
+          ignore:
+            - target/
+            - tests/
+        - action: rebuild
+          path: ./contracts/openapi.json

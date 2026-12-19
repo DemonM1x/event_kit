@@ -1,0 +1,46 @@
+name: Rust backend
+
+on:
+  push:
+    paths: &paths
+      - "backend-rust/**"
+      - "backend/**"
+      - "config/**"
+      - "contracts/**"
+      - "infra/**"
+      - "compose*.yaml"
+      - ".env.example"
+      - ".github/workflows/backend-rust.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - name: Check frozen Python reference
+        run: python3 backend-rust/tests/check-reference.py
+      - name: Check Rust workspace
+        working-directory: backend-rust
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          cargo test --locked --workspace
+      - name: Run original Python regression suite
+        run: |
+          env_file=$(bash backend-rust/tests/prepare-stand.sh 18750)
+          bash backend-rust/tests/python-reference.sh "$env_file" eventkit-p01-reference
+      - name: Verify the shared HTTP scenarios on separate databases
+        if: ${{ !cancelled() }}
+        run: |
+          py_env=$(bash backend-rust/tests/prepare-stand.sh 18751)
+          rust_env=$(bash backend-rust/tests/prepare-stand.sh 18752)
+          bash backend-rust/tests/http-stand.sh "$py_env" eventkit-p01-python python
+          EVENTKIT_RUN_POSTGRES_TESTS=1 bash backend-rust/tests/http-stand.sh "$rust_env" eventkit-p01-rust rust

@@ -1,0 +1,8 @@
+{
+  "python_revision": "d423d6fdacc28b372d99947a436809f8e2c99459",
+  "openapi_sha256": "f014bb83b1316b8fe536724c9d91b6e5ef02a5016e533d509b99850f3ec18b74",
+  "openapi_git_blob": "c0ce2a412d1b2dacb1381834d9bca46dbd07d90f",
+  "examples_git_tree": "a1d15a26b10abbff43365cff2db15419eeb0a0c9",
+  "alembic_head": "0012_inquiry_lifecycle",
+  "implemented_operations": ["healthLive", "healthReady"]
+}
