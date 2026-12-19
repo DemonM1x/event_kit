@@ -8,6 +8,9 @@
     "healthLive", "healthReady", "register", "login", "refresh", "logout", "getCsrf", "getMe", "updateMe",
     "getReference", "getSellerCompany", "createCompany", "updateCompany",
     "listSellerVenues", "createVenue", "getSellerVenue", "updateVenue", "setVenueStatus",
-    "listSellerOffers", "createOffer", "getSellerOffer", "updateOffer", "setOfferStatus"
+    "listSellerOffers", "createOffer", "getSellerOffer", "updateOffer", "setOfferStatus",
+    "listVenueAvailability", "createVenueAvailability", "deleteVenueAvailability",
+    "listOfferAvailability", "createOfferAvailability", "deleteOfferAvailability",
+    "listVenues", "getVenue", "listOffers", "getOffer", "listFavorites", "addFavorite", "removeFavorite"
   ]
 }

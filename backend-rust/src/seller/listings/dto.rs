@@ -1,4 +1,9 @@
-use std::{collections::BTreeSet, ops::RangeInclusive, str::FromStr};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+    ops::RangeInclusive,
+    str::FromStr,
+};
 
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -6,7 +11,7 @@ use serde_json::{Map, Value};
 use uuid::Uuid;
 
 use crate::{
-    error::AppError,
+    error::{AppError, ErrorDetail},
     validation::{BodyFields, Invalid, text, timestamp},
 };
 
@@ -16,7 +21,9 @@ use super::super::{
 };
 use super::repository::Row;
 
-const PRICE: RangeInclusive<i64> = 1..=100_000_000_000;
+pub(super) const PRICE: RangeInclusive<i64> = 1..=100_000_000_000;
+pub(super) const OFFER_KINDS: &[&str] = &["product", "service"];
+pub(super) const OFFER_CATEGORIES: &[&str] = &["av", "furniture", "catering"];
 const MONEY: RangeInclusive<i64> = 0..=100_000_000_000;
 const QUANTITY: RangeInclusive<i64> = 1..=10_000;
 const WATTS: RangeInclusive<i64> = 0..=1_000_000;
@@ -68,55 +75,80 @@ pub(super) fn parse_status(body: &Value) -> Result<Status, AppError> {
 }
 
 pub(super) struct Filters {
-    pub limit: i64,
-    pub offset: i64,
+    pub pagination: Pagination,
     pub status: Option<Status>,
 }
 
 impl Filters {
     pub(super) fn parse(query: Option<&str>) -> Result<Self, AppError> {
-        let mut filters = Self {
-            limit: 20,
-            offset: 0,
-            status: None,
-        };
-        let mut errors = Vec::new();
-        let mut pairs: std::collections::BTreeMap<_, _> =
-            url::form_urlencoded::parse(query.unwrap_or("").as_bytes()).collect();
-        for (field, result) in [
-            (
-                "limit",
-                pairs
-                    .remove("limit")
-                    .map(|v| decimal(&v, 1..=100).map(|v| filters.limit = v)),
-            ),
-            (
-                "offset",
-                pairs
-                    .remove("offset")
-                    .map(|v| decimal(&v, 0..=10_000).map(|v| filters.offset = v)),
-            ),
-            (
-                "status",
-                pairs
-                    .remove("status")
-                    .map(|v| v.parse().map(|v| filters.status = Some(v))),
-            ),
-        ] {
-            if let Some(Err(error)) = result {
-                errors.push(error.detail(&format!("query.{field}")));
+        let mut query = QueryFields::new(query);
+        let pagination = query.pagination();
+        let status = query.read("status", str::parse);
+        query.finish(Self { pagination, status })
+    }
+}
+
+pub(super) struct Pagination {
+    pub limit: i64,
+    pub offset: i64,
+}
+
+impl Pagination {
+    pub(super) fn parse(query: Option<&str>) -> Result<Self, AppError> {
+        let mut query = QueryFields::new(query);
+        let pagination = query.pagination();
+        query.finish(pagination)
+    }
+}
+
+pub(super) struct QueryFields<'a> {
+    pairs: BTreeMap<Cow<'a, str>, Cow<'a, str>>,
+    errors: Vec<ErrorDetail>,
+}
+
+impl<'a> QueryFields<'a> {
+    pub(super) fn new(query: Option<&'a str>) -> Self {
+        Self {
+            pairs: url::form_urlencoded::parse(query.unwrap_or_default().as_bytes()).collect(),
+            errors: Vec::new(),
+        }
+    }
+
+    pub(super) fn read<T>(
+        &mut self,
+        field: &str,
+        parse: impl FnOnce(&str) -> Result<T, Invalid>,
+    ) -> Option<T> {
+        match parse(&self.pairs.remove(field)?) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                self.errors.push(error.detail(&format!("query.{field}")));
+                None
             }
         }
-        errors.extend(pairs.keys().map(|_| Invalid::Extra.detail("query")));
-        if errors.is_empty() {
-            Ok(filters)
+    }
+
+    pub(super) fn pagination(&mut self) -> Pagination {
+        Pagination {
+            limit: self.read("limit", |v| decimal(v, 1..=100)).unwrap_or(20),
+            offset: self
+                .read("offset", |v| decimal(v, 0..=10_000))
+                .unwrap_or_default(),
+        }
+    }
+
+    pub(super) fn finish<T>(mut self, value: T) -> Result<T, AppError> {
+        self.errors
+            .extend(self.pairs.keys().map(|_| Invalid::Extra.detail("query")));
+        if self.errors.is_empty() {
+            Ok(value)
         } else {
-            Err(AppError::validation(errors))
+            Err(AppError::validation(self.errors))
         }
     }
 }
 
-fn decimal(value: &str, range: RangeInclusive<i64>) -> Result<i64, Invalid> {
+pub(super) fn decimal(value: &str, range: RangeInclusive<i64>) -> Result<i64, Invalid> {
     if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(Invalid::Value);
     }
@@ -208,10 +240,21 @@ pub(super) fn stored_status(status: &str) -> Result<Status, AppError> {
 
 #[derive(Serialize)]
 pub(super) struct Page<T> {
-    pub items: Vec<Read<T>>,
+    pub items: Vec<T>,
     pub total: i64,
     pub limit: i64,
     pub offset: i64,
+}
+
+impl<T> Page<T> {
+    pub(super) fn new(items: Vec<T>, total: i64, pagination: Pagination) -> Self {
+        Self {
+            items,
+            total,
+            limit: pagination.limit,
+            offset: pagination.offset,
+        }
+    }
 }
 
 pub(super) trait Write: DeserializeOwned + Serialize {
@@ -328,8 +371,8 @@ impl Write for Offer {
         let mut fields = Checks::new(body, required)?;
         fields.text("title", false, 2..=160);
         fields.text("description", true, 0..=3000);
-        fields.one_of("kind", &["product", "service"]);
-        fields.one_of("category", &["av", "furniture", "catering"]);
+        fields.one_of("kind", OFFER_KINDS);
+        fields.one_of("category", OFFER_CATEGORIES);
         fields.names.push("city_ids");
         city_ids(&mut fields.body, required);
         fields.integer("price_minor", PRICE);

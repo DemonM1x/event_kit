@@ -1,5 +1,6 @@
 use std::{collections::HashSet, sync::LazyLock};
 
+use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde_json::{Map, Value};
 use unicode_normalization::UnicodeNormalization;
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
@@ -125,7 +126,46 @@ pub(crate) fn text(value: &str, multiline: bool) -> Result<&str, Invalid> {
     Ok(value.trim())
 }
 
-pub(crate) fn timestamp(value: chrono::DateTime<chrono::Utc>) -> String {
+pub(crate) fn parse_timestamp(value: &str) -> Result<DateTime<Utc>, Invalid> {
+    // Match the reference's timestamp grammar before Chrono checks the date and offset.
+    let (date_time, suffix) = value.split_at_checked(19).ok_or(Invalid::Value)?;
+    for (index, byte) in date_time.bytes().enumerate() {
+        let valid = match index {
+            4 | 7 => byte == b'-',
+            10 => matches!(byte, b'T' | b't'),
+            13 | 16 => byte == b':',
+            _ => byte.is_ascii_digit(),
+        };
+        if !valid {
+            return Err(Invalid::Value);
+        }
+    }
+    let zone = if let Some(fraction) = suffix.strip_prefix('.') {
+        let zone = fraction.trim_start_matches(|character: char| character.is_ascii_digit());
+        if zone.len() == fraction.len() {
+            return Err(Invalid::Value);
+        }
+        zone
+    } else {
+        suffix
+    };
+    match zone.as_bytes() {
+        [b'Z' | b'z'] => {}
+        [b'+' | b'-', h1, h2, b':', m1, m2]
+            if [h1, h2, m1, m2].into_iter().all(u8::is_ascii_digit) => {}
+        _ => return Err(Invalid::Value),
+    }
+    let parsed = DateTime::parse_from_rfc3339(value).map_err(|_| Invalid::Value)?;
+    let utc = parsed.to_utc();
+    if parsed.year() == 0 || !(1..=9999).contains(&utc.year()) || utc.nanosecond() >= 1_000_000_000
+    {
+        return Err(Invalid::Value);
+    }
+    // Python datetime and PostgreSQL use microseconds.
+    DateTime::from_timestamp_micros(utc.timestamp_micros()).ok_or(Invalid::Value)
+}
+
+pub(crate) fn timestamp(value: DateTime<Utc>) -> String {
     let precision = if value.timestamp_subsec_micros() == 0 {
         chrono::SecondsFormat::Secs
     } else {

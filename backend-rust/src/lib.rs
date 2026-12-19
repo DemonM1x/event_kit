@@ -5,5 +5,6 @@ pub mod error;
 pub mod http;
 pub mod input;
 pub mod rate;
+pub mod recommendation_engine;
 mod seller;
 mod validation;

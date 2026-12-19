@@ -63,6 +63,8 @@ http_tests 1
 db_endpoint=$("${dc[@]}" port db 5432)
 migration_dsn=$(sed -n 's/^MIGRATION_DATABASE_URL=//p' "$env_file")
 export EVENTKIT_P2_DATABASE_URL="${migration_dsn/@db:5432/@$db_endpoint}"
+runtime_dsn=$(sed -n 's/^DATABASE_URL=//p' "$env_file")
+export EVENTKIT_TEST_DATABASE_URL="${runtime_dsn/@db:5432/@$db_endpoint}"
 for _ in 1 2; do
   "${dc[@]}" run --rm --no-deps \
     -v "$PWD/config/requirement_rules.v1.json:/p3-rules.json:ro" \
@@ -71,9 +73,10 @@ done
 docker run --rm --network host \
   -v "$PWD/backend-rust/tests/http:/http-tests:ro" \
   -v "$PWD/contracts:/contracts:ro" \
-  -e "EVENTKIT_BASE_URL=$url" -e EVENTKIT_P2_DATABASE_URL -e EVENTKIT_CONTRACTS=/contracts \
+  -e "EVENTKIT_BASE_URL=$url" -e EVENTKIT_P2_DATABASE_URL -e EVENTKIT_TEST_DATABASE_URL \
+  -e EVENTKIT_CONTRACTS=/contracts \
   eventkit-backend:test python -m pytest -p no:cacheprovider \
-  /http-tests/auth_http.py /http-tests/seller_http.py
+  /http-tests/auth_http.py /http-tests/seller_http.py /http-tests/availability_http.py /http-tests/catalog_http.py
 
 if [[ "$implementation" == rust ]]; then
   "${dc[@]}" exec -T backend eventkit-backend --cleanup-auth-sessions
@@ -81,9 +84,6 @@ if [[ "$implementation" == rust ]]; then
   "${dc[@]}" exec -T backend eventkit-backend --check-ready
   docker run --rm --network none eventkit-backend-rust:local --export-openapi | cmp - contracts/openapi.json
   if [[ ${EVENTKIT_RUN_POSTGRES_TESTS:-0} == 1 ]]; then
-    db_endpoint=$("${dc[@]}" port db 5432)
-    dsn=$(sed -n 's/^DATABASE_URL=//p' "$env_file")
-    export EVENTKIT_TEST_DATABASE_URL="${dsn/@db:5432/@$db_endpoint}"
     (cd backend-rust && cargo test --locked --features postgres-tests --test postgres)
   fi
 fi

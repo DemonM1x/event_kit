@@ -217,6 +217,20 @@ impl FromRequestParts<AppState> for Seller {
     }
 }
 
+pub(crate) struct Customer(pub Uuid);
+
+impl FromRequestParts<AppState> for Customer {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, AppError> {
+        let CurrentUser(current) = CurrentUser::from_request_parts(parts, state).await?;
+        if current.user.role != Role::Customer {
+            return Err(AppError::new(StatusCode::FORBIDDEN));
+        }
+        Ok(Self(current.user.id))
+    }
+}
+
 #[derive(Serialize)]
 struct CsrfRead {
     csrf_token: String,

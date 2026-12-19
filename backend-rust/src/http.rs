@@ -157,6 +157,24 @@ async fn request_layer(
         (&Method::GET, "/api/v1/seller/offers/{offer_id}") => Some("getSellerOffer"),
         (&Method::PATCH, "/api/v1/seller/offers/{offer_id}") => Some("updateOffer"),
         (&Method::POST, "/api/v1/seller/offers/{offer_id}/status") => Some("setOfferStatus"),
+        (&Method::GET, "/api/v1/seller/venues/{venue_id}/availability") => {
+            Some("listVenueAvailability")
+        }
+        (&Method::POST, "/api/v1/seller/venues/{venue_id}/availability") => {
+            Some("createVenueAvailability")
+        }
+        (&Method::DELETE, "/api/v1/seller/venues/{venue_id}/availability/{interval_id}") => {
+            Some("deleteVenueAvailability")
+        }
+        (&Method::GET, "/api/v1/seller/offers/{offer_id}/availability") => {
+            Some("listOfferAvailability")
+        }
+        (&Method::POST, "/api/v1/seller/offers/{offer_id}/availability") => {
+            Some("createOfferAvailability")
+        }
+        (&Method::DELETE, "/api/v1/seller/offers/{offer_id}/availability/{interval_id}") => {
+            Some("deleteOfferAvailability")
+        }
         _ => None,
     };
     let get_only = matches!(

@@ -19,6 +19,7 @@ use crate::{
 };
 
 use super::{
+    availability,
     dto::{Filters, Offer, Page, Patch, Read, Venue, Write, parse_status},
     repository::Stored,
     service,
@@ -56,6 +57,7 @@ fn listing_routes<T: Stored>(collection: &str, detail: &str) -> Router<AppState>
             &format!("{detail}/status"),
             post(change_status::<T>).fallback(only_post),
         )
+        .merge(availability::http::routes::<T>(detail))
 }
 
 async fn only_post() -> impl IntoResponse {
@@ -65,7 +67,7 @@ async fn only_post() -> impl IntoResponse {
     )
 }
 
-struct CompanyScope(Uuid);
+pub(super) struct CompanyScope(pub(super) Uuid);
 
 impl FromRequestParts<AppState> for CompanyScope {
     type Rejection = AppError;
@@ -77,7 +79,7 @@ impl FromRequestParts<AppState> for CompanyScope {
     }
 }
 
-struct ListingId<T>(Uuid, PhantomData<fn() -> T>);
+pub(super) struct ListingId<T>(pub(super) Uuid, pub(super) PhantomData<fn() -> T>);
 
 impl<T: Write> FromRequestParts<AppState> for ListingId<T> {
     type Rejection = AppError;
@@ -96,7 +98,7 @@ async fn list<T: Stored>(
     State(state): State<AppState>,
     CompanyScope(owner): CompanyScope,
     RawQuery(query): RawQuery,
-) -> Result<Json<Page<T>>, AppError> {
+) -> Result<Json<Page<Read<T>>>, AppError> {
     let filters = Filters::parse(query.as_deref())?;
     Ok(Json(service::list(&state.pool, owner, filters).await?))
 }
@@ -117,11 +119,15 @@ async fn read<T: Stored>(
     ListingId(id, _): ListingId<T>,
 ) -> Result<(HeaderMap, Json<Read<T>>), AppError> {
     let listing = service::get(&state.pool, owner, id).await?;
+    Ok(with_etag(listing))
+}
+
+pub(super) fn with_etag<T>(listing: Read<T>) -> (HeaderMap, Json<Read<T>>) {
     let etag = HeaderValue::from_str(&format!("\"{}\"", listing.version))
         .expect("quoted version is a valid header value");
     let mut headers = HeaderMap::new();
     headers.insert(header::ETAG, etag);
-    Ok((headers, Json(listing)))
+    (headers, Json(listing))
 }
 
 async fn update<T: Stored>(

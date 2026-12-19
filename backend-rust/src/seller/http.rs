@@ -22,6 +22,7 @@ use super::{
 pub(crate) fn routes() -> Router<AppState> {
     Router::new()
         .merge(super::listings::http::routes())
+        .merge(super::listings::catalog::routes())
         .route(
             "/api/v1/reference",
             get(get_reference)

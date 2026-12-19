@@ -26,11 +26,11 @@ def browser(url=None, cookies=None):
     )
 
 
-async def connect(key="EVENTKIT_P2_DATABASE_URL"):
+async def connect(key="EVENTKIT_P2_DATABASE_URL", username="eventkit_migrator"):
     dsn = httpx.URL(os.environ[key])
     assert dsn.scheme == "postgresql+asyncpg"
     assert dsn.host == "127.0.0.1" and dsn.path == "/eventkit_test"
-    assert dsn.username == "eventkit_migrator"
+    assert dsn.username == username
     return await asyncpg.connect(str(dsn.copy_with(scheme="postgresql")))
 
 

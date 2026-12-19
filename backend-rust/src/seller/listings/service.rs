@@ -20,21 +20,26 @@ use super::{
     repository::{self as repo, Key, Revision, Row, Stored},
 };
 
+pub(super) async fn require_company_id(
+    db: &mut PgConnection,
+    owner: Uuid,
+) -> Result<Uuid, AppError> {
+    companies::find_company_id(db, owner)
+        .await?
+        .ok_or_else(company_required)
+}
+
 pub(super) async fn check_company(pool: &DbPool, owner: Uuid) -> Result<(), AppError> {
-    db::unit_of_work(pool, async |db| {
-        companies::find_company_id(db, owner)
-            .await?
-            .ok_or_else(company_required)?;
-        Ok(())
-    })
-    .await
+    db::unit_of_work(pool, async |db| require_company_id(db, owner).await)
+        .await
+        .map(|_| ())
 }
 
 pub(super) async fn list<T: Stored>(
     pool: &DbPool,
     owner: Uuid,
     filters: Filters,
-) -> Result<Page<T>, AppError> {
+) -> Result<Page<Read<T>>, AppError> {
     db::unit_of_work(pool, async |db| {
         let company = require_company(db, owner).await?;
         let (rows, total) = repo::page(db, company.id, &filters).await?;
@@ -43,12 +48,7 @@ pub(super) async fn list<T: Stored>(
             .into_iter()
             .map(|row| Read::from_row(row, company.clone()))
             .collect::<Result<_, _>>()?;
-        Ok(Page {
-            items,
-            total,
-            limit: filters.limit,
-            offset: filters.offset,
-        })
+        Ok(Page::new(items, total, filters.pagination))
     })
     .await
 }
@@ -186,7 +186,7 @@ async fn validate_cities<T: Write>(
     .await
 }
 
-fn revision(clock: &dyn Clock, version: i64) -> Revision {
+pub(super) fn revision(clock: &dyn Clock, version: i64) -> Revision {
     Revision {
         version,
         now: DateTime::from_timestamp_micros(clock.unix_micros()).expect("clock within UTC range"),

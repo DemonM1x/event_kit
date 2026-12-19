@@ -21,10 +21,10 @@ const COMPANY_FIELDS: &[&str] = &[
 
 #[derive(Clone, Serialize)]
 pub(super) struct PublicCompanyRead {
-    id: Uuid,
-    name: String,
-    description: String,
-    city_ids: Vec<Uuid>,
+    pub(super) id: Uuid,
+    pub(super) name: String,
+    pub(super) description: String,
+    pub(super) city_ids: Vec<Uuid>,
 }
 
 impl From<Company> for PublicCompanyRead {

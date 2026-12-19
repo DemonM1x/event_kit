@@ -39,6 +39,8 @@ pub(super) trait Stored:
 {
     const TABLE: &'static str;
     const ASSOCIATIONS: &'static str;
+    const CALENDAR_TABLE: &'static str;
+    const CALENDAR_PARENT: &'static str;
 
     fn write(
         &self,
@@ -89,11 +91,49 @@ pub(super) async fn page<T: Stored>(
     let rows = sqlx::query_as::<_, Row<T>>(&page_sql)
         .bind(company)
         .bind(status)
-        .bind(filters.limit)
-        .bind(filters.offset)
+        .bind(filters.pagination.limit)
+        .bind(filters.pagination.offset)
         .fetch_all(db)
         .await?;
     Ok((rows, total))
+}
+
+pub(super) async fn version<T: Stored>(
+    db: &mut PgConnection,
+    key: Key,
+    lock: bool,
+) -> Result<i64, AppError> {
+    let sql = format!(
+        "SELECT version FROM {} WHERE company_id = $1 AND id = $2{}",
+        T::TABLE,
+        if lock { " FOR UPDATE" } else { "" },
+    );
+    sqlx::query_scalar(&sql)
+        .bind(key.company)
+        .bind(key.id)
+        .fetch_optional(db)
+        .await?
+        .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND))
+}
+
+pub(super) async fn advance_version<T: Stored>(
+    db: &mut PgConnection,
+    key: Key,
+    revision: Revision,
+) -> Result<(), AppError> {
+    let sql = format!(
+        "UPDATE {} SET updated_at = $1, version = version + 1
+         WHERE company_id = $2 AND id = $3 AND version = $4",
+        T::TABLE,
+    );
+    let changed = sqlx::query(&sql)
+        .bind(revision.now)
+        .bind(key.company)
+        .bind(key.id)
+        .bind(revision.version)
+        .execute(db)
+        .await?;
+    require_write(changed.rows_affected())
 }
 
 pub(super) async fn set_status<T: Stored>(
@@ -175,6 +215,8 @@ fn decode_items(row: &PgRow, column: &str) -> Result<Items, sqlx::Error> {
 
 impl Stored for Venue {
     const TABLE: &'static str = "venues";
+    const CALENDAR_TABLE: &'static str = "venue_availability";
+    const CALENDAR_PARENT: &'static str = "venue_id";
     const ASSOCIATIONS: &'static str =
         "ARRAY(SELECT format FROM venue_formats WHERE venue_id = l.id ORDER BY format) AS formats,
          COALESCE((SELECT json_agg(json_build_object('code', code, 'quantity', quantity) ORDER BY code)
@@ -236,6 +278,8 @@ impl Stored for Venue {
 
 impl Stored for Offer {
     const TABLE: &'static str = "offers";
+    const CALENDAR_TABLE: &'static str = "offer_availability";
+    const CALENDAR_PARENT: &'static str = "offer_id";
     const ASSOCIATIONS: &'static str =
         "ARRAY(SELECT city_id FROM offer_cities WHERE offer_id = l.id ORDER BY city_id) AS city_ids,
          COALESCE((SELECT json_agg(json_build_object('code', code, 'quantity', quantity) ORDER BY code)
