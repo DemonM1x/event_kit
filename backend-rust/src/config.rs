@@ -36,7 +36,7 @@ pub struct BackendConfig {
     pub http: HttpConfig,
     pub auth: AuthConfig,
     pub rate: RateConfig,
-    events: EventConfig,
+    pub events: EventConfig,
     pub log_level: LogLevel,
 }
 
@@ -124,10 +124,10 @@ pub struct RateConfig {
     pub telemetry_visitor: i32,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct EventConfig {
-    max_start_days: u32,
+pub struct EventConfig {
+    pub(crate) max_start_days: u32,
 }
 
 pub struct RuntimeConfig {

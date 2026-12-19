@@ -1,7 +1,7 @@
 mod dto;
 pub(crate) mod http;
 mod listings;
-mod reference;
+pub(crate) mod reference;
 mod repository;
 mod service;
 

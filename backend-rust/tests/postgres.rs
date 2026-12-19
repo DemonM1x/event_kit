@@ -276,6 +276,7 @@ async fn extractor_errors_precede_handler_side_effects() {
             pool,
             limiter,
             clock: Arc::new(TestClock(AtomicI64::new(0))),
+            events: serde_json::from_value(serde_json::json!({"max_start_days": 365})).unwrap(),
             limits: HttpConfig {
                 body_bytes: 65_536,
                 query_bytes: 4096,

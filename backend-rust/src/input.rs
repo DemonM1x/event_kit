@@ -135,7 +135,7 @@ impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for StrictJson<T> {
             return Err(AppError::validation(vec![ErrorDetail {
                 field: "body".into(),
                 code: "REQUIRED",
-                message: "Обязательное поле",
+                message: "Обязательное поле".into(),
             }]));
         };
         serde_path_to_error::deserialize(value)
@@ -186,7 +186,7 @@ fn decode_error(prefix: &str, path: &Path, description: &str) -> AppError {
     AppError::validation(vec![ErrorDetail {
         field,
         code,
-        message,
+        message: message.into(),
     }])
 }
 

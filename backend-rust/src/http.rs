@@ -23,9 +23,10 @@ use uuid::Uuid;
 
 use crate::{
     auth::{self, AuthService},
-    config::{Environment, HttpConfig},
+    config::{Environment, EventConfig, HttpConfig},
     db::{self, DbPool},
     error::AppError,
+    events,
     input::{ParsedJson, guard_query, single_header, strict_json, uuid_header},
     rate::{Clock, RateLimiter, Scope},
     seller,
@@ -43,6 +44,7 @@ pub struct AppState {
     pub limiter: RateLimiter,
     pub clock: Arc<dyn Clock>,
     pub limits: HttpConfig,
+    pub events: EventConfig,
     pub allowed_origins: Vec<HeaderValue>,
     pub trusted_proxies: Vec<IpNet>,
 }
@@ -59,6 +61,7 @@ pub fn app(state: AppState, auth: Arc<AuthService>, environment: Environment) ->
         )
         .merge(auth::http::routes())
         .merge(seller::http::routes())
+        .merge(events::http::routes())
         .layer(Extension(auth));
     if environment == Environment::Development {
         routes = routes
@@ -471,6 +474,7 @@ mod tests {
             clock: Arc::new(SystemClock),
             pool,
             limits,
+            events: serde_json::from_value(backend["events"].clone()).unwrap(),
             allowed_origins: Vec::new(),
             trusted_proxies: Vec::new(),
         };

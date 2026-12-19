@@ -49,7 +49,7 @@ pub(super) async fn require_active_cities(
         return Err(AppError::validation(vec![ErrorDetail {
             field: field.into(),
             code: "INVALID_VALUE",
-            message: "Выберите доступные города",
+            message: "Выберите доступные города".into(),
         }]));
     }
     Ok(())
@@ -106,7 +106,7 @@ pub(super) async fn update_company(
                 AppError::new(StatusCode::CONFLICT).with_details(vec![ErrorDetail {
                     field: "body.city_ids".into(),
                     code: "CITY_IN_USE",
-                    message: "Город используется в неархивированной карточке",
+                    message: "Город используется в неархивированной карточке".into(),
                 }]),
             );
         }

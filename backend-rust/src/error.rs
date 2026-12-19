@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use axum::{
     Json,
     http::{HeaderValue, StatusCode, header},
@@ -20,7 +22,7 @@ pub struct AppError {
 pub struct ErrorDetail {
     pub field: String,
     pub code: &'static str,
-    pub message: &'static str,
+    pub message: Cow<'static, str>,
 }
 
 #[derive(Serialize)]

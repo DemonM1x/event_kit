@@ -1,4 +1,4 @@
-use std::{collections::HashSet, sync::LazyLock};
+use std::{collections::HashSet, ops::RangeInclusive, sync::LazyLock};
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde_json::{Map, Value};
@@ -31,7 +31,7 @@ impl Invalid {
         ErrorDetail {
             field: field.into(),
             code,
-            message,
+            message: message.into(),
         }
     }
 }
@@ -63,7 +63,7 @@ impl<'a> BodyFields<'a> {
     pub(crate) fn required<T>(
         &mut self,
         field: &str,
-        check: impl FnOnce(&Value) -> Result<T, Invalid>,
+        check: impl FnOnce(&'a Value) -> Result<T, Invalid>,
     ) -> Option<T> {
         if self.value(field).is_none() {
             self.error(field, Invalid::Missing);
@@ -74,7 +74,7 @@ impl<'a> BodyFields<'a> {
     pub(crate) fn optional<T>(
         &mut self,
         field: &str,
-        check: impl FnOnce(&Value) -> Result<T, Invalid>,
+        check: impl FnOnce(&'a Value) -> Result<T, Invalid>,
     ) -> Option<T> {
         match check(self.value(field)?) {
             Ok(value) => Some(value),
@@ -114,6 +114,18 @@ impl<'a> BodyFields<'a> {
             _ => Err(AppError::validation(errors)),
         }
     }
+}
+
+pub(crate) fn integer(value: &Value, range: RangeInclusive<i64>) -> Result<i64, Invalid> {
+    let value = value.as_i64().ok_or(if value.is_u64() {
+        Invalid::Range
+    } else {
+        Invalid::Value
+    })?;
+    range
+        .contains(&value)
+        .then_some(value)
+        .ok_or(Invalid::Range)
 }
 
 pub(crate) fn text(value: &str, multiline: bool) -> Result<&str, Invalid> {

@@ -94,6 +94,7 @@ async fn run() -> Result<(), String> {
         limiter,
         clock,
         limits: config.backend.http,
+        events: config.backend.events,
         allowed_origins: config.allowed_origins,
         trusted_proxies: config.trusted_proxies,
     };

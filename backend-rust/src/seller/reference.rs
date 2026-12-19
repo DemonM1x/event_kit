@@ -15,7 +15,7 @@ macro_rules! reference_enum {
     ($name:ident { $($variant:ident),+ $(,)? }) => {
         #[derive(Clone, Copy, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
         #[serde(rename_all = "snake_case")]
-        pub(super) enum $name {
+        pub(crate) enum $name {
             $($variant),+
         }
 
@@ -55,6 +55,20 @@ reference_enum!(RequirementCode {
     VideoRecording,
     Lighting,
 });
+
+impl EventType {
+    pub(crate) fn allowed_formats(self) -> &'static [EventFormat] {
+        match self {
+            Self::Conference => &[
+                EventFormat::Talks,
+                EventFormat::Workshop,
+                EventFormat::Networking,
+            ],
+            Self::Birthday => &[EventFormat::Banquet, EventFormat::Party],
+            Self::Corporate => EventFormat::ALL,
+        }
+    }
+}
 
 #[derive(Serialize)]
 struct CityRead {
@@ -103,21 +117,10 @@ pub(super) async fn get(pool: &DbPool) -> Result<ReferenceRead, AppError> {
         event_formats: EventFormat::ALL,
         categories: Category::ALL,
         requirement_codes: RequirementCode::ALL,
-        allowed_formats: BTreeMap::from([
-            (
-                EventType::Conference,
-                &[
-                    EventFormat::Talks,
-                    EventFormat::Workshop,
-                    EventFormat::Networking,
-                ][..],
-            ),
-            (
-                EventType::Birthday,
-                &[EventFormat::Banquet, EventFormat::Party][..],
-            ),
-            (EventType::Corporate, EventFormat::ALL),
-        ]),
+        allowed_formats: EventType::ALL
+            .iter()
+            .map(|&kind| (kind, kind.allowed_formats()))
+            .collect(),
         currency: "RUB",
     })
 }
