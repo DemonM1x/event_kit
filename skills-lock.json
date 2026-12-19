@@ -7,12 +7,26 @@
       "source": "wshobson/agents",
       "sourceType": "github"
     },
+    "grill-with-docs": {
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "react-expert": {
       "commit": "14dd6441ddd9f9931c961c42806c00509a8bf1b0",
       "computedHash": "c5c8da33d4fb7510e958243a551a431a9874290f981f32420e012b4908f502cd",
       "skillPath": "plugin/skills/react-expert/SKILL.md",
       "source": "Jeffallan/claude-skills",
       "sourceType": "github"
+    },
+    "rust-best-practices": {
+      "computedHash": "5274c16f5c1a5e7a072cd5f557ede5546c7ba6d1baf198e08e28e59057b851ad",
+      "source": "rust-axum-kit.surge.sh",
+      "sourceType": "well-known",
+      "sourceUrl": "https://rust-axum-kit.surge.sh/",
+      "wellKnownDigest": "sha256:277bcbf9488493653d95d6d4142e0a871729adf24bbeef9a7f59703442efb21a"
     }
   },
   "version": 2

@@ -33,7 +33,6 @@ from app.schemas.auth import (
 from app.schemas.catalog import (
     AvailabilityRead,
     AvailabilityWrite,
-    CatalogInteraction,
     ListingStatusWrite,
     OfferPatch,
     OfferRead,
@@ -49,11 +48,9 @@ from app.schemas.events import (
     EventWrite,
     GenerateRequest,
     RecommendationRunRead,
-    SponsoredOffersRead,
     VenueCandidate,
 )
 from app.schemas.filters import (
-    AnalyticsFilters,
     FavoriteFilters,
     InquiryFilters,
     ListingFilters,
@@ -63,11 +60,8 @@ from app.schemas.filters import (
     VenueFilters,
 )
 from app.schemas.inquiries import (
-    AnalyticsRead,
     InquiryCreate,
     InquiryRead,
-    PromotionRequestCreate,
-    PromotionRequestRead,
     SellerDecision,
     SellerInquiryRead,
 )
@@ -237,17 +231,6 @@ ROUTES = (
         status=204,
     ),
     Planned(
-        "POST",
-        "/catalog/interactions",
-        "recordInteraction",
-        "P",
-        "catalog/Telemetry",
-        "P13",
-        status=204,
-        body=CatalogInteraction,
-        errors=(404,),
-    ),
-    Planned(
         "POST", "/events", "createEvent", "C", "events/EventForm", "P7", EventRead, 201, EventWrite
     ),
     Planned(
@@ -337,16 +320,6 @@ ROUTES = (
         "recommendations/Compare",
         "P10",
         RecommendationRunRead,
-        errors=(404,),
-    ),
-    Planned(
-        "GET",
-        "/events/{event_id}/recommendation-runs/{run_id}/sponsored-offers",
-        "listSponsoredOffers",
-        "C",
-        "recommendations/Sponsored",
-        "P14",
-        SponsoredOffersRead,
         errors=(404,),
     ),
     Planned(
@@ -648,38 +621,6 @@ ROUTES = (
         if_match=True,
         errors=(404,),
         codes=("INVALID_TRANSITION",),
-    ),
-    Planned(
-        "GET",
-        "/seller/analytics",
-        "getSellerAnalytics",
-        "S",
-        "seller/Analytics",
-        "P13",
-        AnalyticsRead,
-        query=AnalyticsFilters,
-    ),
-    Planned(
-        "POST",
-        "/seller/promotion-requests",
-        "createPromotionRequest",
-        "S",
-        "seller/Promotion",
-        "P14",
-        PromotionRequestRead,
-        201,
-        PromotionRequestCreate,
-        errors=(404, 409),
-    ),
-    Planned(
-        "GET",
-        "/seller/promotion-requests",
-        "listPromotionRequests",
-        "S",
-        "seller/Promotion",
-        "P14",
-        Page[PromotionRequestRead],
-        query=Pagination,
     ),
 )
 

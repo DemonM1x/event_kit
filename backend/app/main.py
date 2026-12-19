@@ -109,6 +109,10 @@ def create_contract_app(
 ) -> FastAPI:
     app = FastAPI(
         title="EventKit API",
+        description=(
+            "REST contract for EventKit P0–P12. Includes authentication, catalog, events, "
+            "recommendations, inquiries, seller operations, and service health."
+        ),
         version="0.1.0",
         docs_url=None,
         redoc_url=None,

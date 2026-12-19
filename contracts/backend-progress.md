@@ -1,5 +1,7 @@
 # Backend EventKit · P0–P12
 
+Ниже приведена история Python-реализации. Действующий [OpenAPI](openapi.json) после ограничения объёма содержит только операции P0–P12 и health-маршруты. Упоминания `planned` в исторических отчётах относятся к прежней ревизии контракта. План реализации и приёмки Rust описан в [P0–P12](../docs/backend_prompts.md) и [P15](../docs/P15.md).
+
 ## P0 · Bootstrap и API
 
 - `backend/pyproject.toml`, `backend/uv.lock`, `backend/Dockerfile`, Compose и CI фиксируют Python 3.12, асинхронный FastAPI/PostgreSQL 16 и режимы разработки, диагностики и тестов.

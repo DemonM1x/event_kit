@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 
 from app.api.v1.routers.planned import ROUTES
@@ -32,7 +33,7 @@ def test_routes_match_architecture_and_examples_validate():
     expected = {
         (method.lower(), "/api/v1" + path): (name, role) for method, path, name, role in endpoints
     }
-    assert len(expected) == 55
+    assert len(expected) == 50
     actual = {
         (method, path): (operation["operationId"], operation["x-eventkit-roles"])
         for path, methods in schema["paths"].items()
@@ -81,17 +82,16 @@ def test_routes_match_architecture_and_examples_validate():
 artifacts_cache = artifacts()
 
 
-def test_auth_headers_and_stubs_are_explicit():
+def test_auth_headers_and_implemented_routes_are_explicit():
     schema = load(SNAPSHOT)
     schemes = schema["components"]["securitySchemes"]
     assert schemes["HTTPBearer"]["scheme"] == "bearer"
     assert schemes["CsrfHeader"]["name"] == "X-CSRF-Token"
     assert schemes["RefreshCookie"]["in"] == "cookie"
+    assert {route.operation_id for route in ROUTES} == IMPLEMENTED_ENDPOINTS.keys()
     for route in ROUTES:
         operation = schema["paths"]["/api/v1" + route.path][route.method.lower()]
-        assert operation["x-eventkit-status"] == (
-            "implemented" if route.operation_id in IMPLEMENTED_ENDPOINTS else "planned"
-        )
+        assert operation["x-eventkit-status"] == "implemented"
         assert operation["responses"]["503"]["description"] == "SERVICE_UNAVAILABLE"
         if route.role != "P":
             assert operation["security"] == [{"HTTPBearer": []}]
@@ -104,20 +104,18 @@ def test_auth_headers_and_stubs_are_explicit():
             )
 
 
-async def test_every_planned_route_remains_unavailable(web):
-    for route in ROUTES:
-        if route.operation_id in IMPLEMENTED_ENDPOINTS:
-            continue
-        directory = ROOT / "contracts/examples" / route.operation_id
-        body = load(directory / "request.json") if route.body else None
-        meta = load(directory / "metadata.json")["request"]
-        path = "/api/v1" + route.path.format(**meta["path"])
-        kwargs = {"json": body} if route.body else {}
-        response = await web.client.request(
-            route.method, path, params=meta["query"], headers=meta["headers"], **kwargs
-        )
-        status, code = (
-            (401, "UNAUTHENTICATED") if route.role == "S" else (503, "SERVICE_UNAVAILABLE")
-        )
-        assert response.status_code == status, (route.operation_id, response.json())
-        assert response.json()["error"]["code"] == code
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", "/catalog/interactions"),
+        ("GET", "/seller/analytics"),
+        ("POST", "/seller/promotion-requests"),
+        ("GET", "/seller/promotion-requests"),
+        ("GET", "/events/{id}/recommendation-runs/{id}/sponsored-offers"),
+    ],
+)
+async def test_operations_outside_p0_p12_are_not_registered(web, method, path):
+    path = path.format(id="10000000-0000-4000-8000-000000000001")
+    response = await web.client.request(method, f"/api/v1{path}")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"

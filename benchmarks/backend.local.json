@@ -1,0 +1,13 @@
+{
+  "rate": {
+    "window_seconds": 1,
+    "api_ip": 10000,
+    "api_user": 10000,
+    "login_ip": 10000,
+    "login_account": 10000,
+    "register_ip": 10000,
+    "refresh_ip": 10000,
+    "refresh_session": 10000,
+    "recommendations_user": 10000
+  }
+}

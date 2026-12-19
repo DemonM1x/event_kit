@@ -89,26 +89,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/interactions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * recordInteraction
-         * @description Planned business operation. Currently returns 503.
-         */
-        post: operations["recordInteraction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -138,10 +118,7 @@ export interface paths {
         get: operations["getEvent"];
         put?: never;
         post?: never;
-        /**
-         * deleteEvent
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** deleteEvent */
         delete: operations["deleteEvent"];
         options?: never;
         head?: never;
@@ -158,10 +135,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * createInquiry
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** createInquiry */
         post: operations["createInquiry"];
         delete?: never;
         options?: never;
@@ -176,16 +150,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * listRecommendationRuns
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** listRecommendationRuns */
         get: operations["listRecommendationRuns"];
         put?: never;
-        /**
-         * generateRecommendations
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** generateRecommendations */
         post: operations["generateRecommendations"];
         delete?: never;
         options?: never;
@@ -200,31 +168,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * getRecommendationRun
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** getRecommendationRun */
         get: operations["getRecommendationRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/{event_id}/recommendation-runs/{run_id}/sponsored-offers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSponsoredOffers
-         * @description Planned business operation. Currently returns 503.
-         */
-        get: operations["listSponsoredOffers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -240,10 +185,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * listVenueCandidates
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** listVenueCandidates */
         get: operations["listVenueCandidates"];
         put?: never;
         post?: never;
@@ -295,10 +237,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * listInquiries
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** listInquiries */
         get: operations["listInquiries"];
         put?: never;
         post?: never;
@@ -315,10 +254,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * getInquiry
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** getInquiry */
         get: operations["getInquiry"];
         put?: never;
         post?: never;
@@ -337,10 +273,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * cancelInquiry
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** cancelInquiry */
         post: operations["cancelInquiry"];
         delete?: never;
         options?: never;
@@ -417,26 +350,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/seller/analytics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSellerAnalytics
-         * @description Planned business operation. Currently returns 503.
-         */
-        get: operations["getSellerAnalytics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/seller/company": {
         parameters: {
             query?: never;
@@ -463,10 +376,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * listSellerInquiries
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** listSellerInquiries */
         get: operations["listSellerInquiries"];
         put?: never;
         post?: never;
@@ -483,10 +393,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * getSellerInquiry
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** getSellerInquiry */
         get: operations["getSellerInquiry"];
         put?: never;
         post?: never;
@@ -505,10 +412,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * decideInquiry
-         * @description Planned business operation. Currently returns 503.
-         */
+        /** decideInquiry */
         post: operations["decideInquiry"];
         delete?: never;
         options?: never;
@@ -598,30 +502,6 @@ export interface paths {
         put?: never;
         /** setOfferStatus */
         post: operations["setOfferStatus"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/seller/promotion-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listPromotionRequests
-         * @description Planned business operation. Currently returns 503.
-         */
-        get: operations["listPromotionRequests"];
-        put?: never;
-        /**
-         * createPromotionRequest
-         * @description Planned business operation. Currently returns 503.
-         */
-        post: operations["createPromotionRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -788,29 +668,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AnalyticsRead */
-        AnalyticsRead: {
-            /** Accepted */
-            accepted: number;
-            /** Conversion Rate */
-            conversion_rate: number | null;
-            /**
-             * From
-             * Format: date
-             */
-            from: string;
-            /** Impressions */
-            impressions: number;
-            /** Inquiries */
-            inquiries: number;
-            /**
-             * To
-             * Format: date
-             */
-            to: string;
-            /** Views */
-            views: number;
-        };
         /** AuthResponse */
         AuthResponse: {
             /** Access Token */
@@ -915,24 +772,6 @@ export interface components {
              * Format: uuid
              */
             venue_id: string;
-        };
-        /** CatalogInteraction */
-        CatalogInteraction: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "impression" | "view";
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /**
-             * Listing Type
-             * @enum {string}
-             */
-            listing_type: "venue" | "offer";
         };
         /**
          * Category
@@ -1531,17 +1370,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** Page[PromotionRequestRead] */
-        Page_PromotionRequestRead_: {
-            /** Items */
-            items: components["schemas"]["PromotionRequestRead"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
         /** Page[RecommendationRunRead] */
         Page_RecommendationRunRead_: {
             /** Items */
@@ -1591,47 +1419,6 @@ export interface components {
          * @enum {string}
          */
         Priority: "required" | "optional";
-        /** PromotionRequestCreate */
-        PromotionRequestCreate: {
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /**
-             * Listing Type
-             * @enum {string}
-             */
-            listing_type: "venue" | "offer";
-        };
-        /** PromotionRequestRead */
-        PromotionRequestRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /**
-             * Listing Type
-             * @enum {string}
-             */
-            listing_type: "venue" | "offer";
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "pending" | "approved" | "rejected";
-        };
         /** PublicCompanyRead */
         PublicCompanyRead: {
             /** City Ids */
@@ -1797,20 +1584,6 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
-        };
-        /** SponsoredOfferRead */
-        SponsoredOfferRead: {
-            /**
-             * Label
-             * @constant
-             */
-            label: "sponsored";
-            offer: components["schemas"]["OfferRead"];
-        };
-        /** SponsoredOffersRead */
-        SponsoredOffersRead: {
-            /** Items */
-            items: components["schemas"]["SponsoredOfferRead"][];
         };
         /** UserPatch */
         UserPatch: {
@@ -2595,136 +2368,6 @@ export interface operations {
             };
             /** @description CONFLICT, EMAIL_ALREADY_EXISTS */
             409: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description PAYLOAD_TOO_LARGE */
-            413: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNSUPPORTED_MEDIA_TYPE */
-            415: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description VALIDATION_ERROR */
-            422: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Seconds until the next window */
-                    "Retry-After"?: number;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description INTERNAL_ERROR */
-            500: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description SERVICE_UNAVAILABLE */
-            503: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    recordInteraction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogInteraction"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description BAD_REQUEST */
-            400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description NOT_FOUND */
-            404: {
                 headers: {
                     /** @description No storage permitted */
                     "Cache-Control"?: "no-store";
@@ -4187,167 +3830,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationRunRead"];
-                };
-            };
-            /** @description BAD_REQUEST */
-            400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNAUTHENTICATED */
-            401: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Bearer challenge */
-                    "WWW-Authenticate"?: string;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description FORBIDDEN */
-            403: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description NOT_FOUND */
-            404: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description PAYLOAD_TOO_LARGE */
-            413: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNSUPPORTED_MEDIA_TYPE */
-            415: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description VALIDATION_ERROR */
-            422: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Seconds until the next window */
-                    "Retry-After"?: number;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description INTERNAL_ERROR */
-            500: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description SERVICE_UNAVAILABLE */
-            503: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    listSponsoredOffers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SponsoredOffersRead"];
                 };
             };
             /** @description BAD_REQUEST */
@@ -6147,167 +5629,6 @@ export interface operations {
             };
             /** @description BAD_REQUEST */
             400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description PAYLOAD_TOO_LARGE */
-            413: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNSUPPORTED_MEDIA_TYPE */
-            415: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description VALIDATION_ERROR */
-            422: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Seconds until the next window */
-                    "Retry-After"?: number;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description INTERNAL_ERROR */
-            500: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description SERVICE_UNAVAILABLE */
-            503: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    getSellerAnalytics: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsRead"];
-                };
-            };
-            /** @description BAD_REQUEST */
-            400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNAUTHENTICATED */
-            401: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Bearer challenge */
-                    "WWW-Authenticate"?: string;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description FORBIDDEN */
-            403: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description COMPANY_REQUIRED, CONFLICT */
-            409: {
                 headers: {
                     /** @description No storage permitted */
                     "Cache-Control"?: "no-store";
@@ -8816,342 +8137,6 @@ export interface operations {
             };
             /** @description PRECONDITION_REQUIRED */
             428: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Seconds until the next window */
-                    "Retry-After"?: number;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description INTERNAL_ERROR */
-            500: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description SERVICE_UNAVAILABLE */
-            503: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    listPromotionRequests: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_PromotionRequestRead_"];
-                };
-            };
-            /** @description BAD_REQUEST */
-            400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNAUTHENTICATED */
-            401: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Bearer challenge */
-                    "WWW-Authenticate"?: string;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description FORBIDDEN */
-            403: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description COMPANY_REQUIRED, CONFLICT */
-            409: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description PAYLOAD_TOO_LARGE */
-            413: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNSUPPORTED_MEDIA_TYPE */
-            415: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description VALIDATION_ERROR */
-            422: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description RATE_LIMITED */
-            429: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Seconds until the next window */
-                    "Retry-After"?: number;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description INTERNAL_ERROR */
-            500: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description SERVICE_UNAVAILABLE */
-            503: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    createPromotionRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromotionRequestCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromotionRequestRead"];
-                };
-            };
-            /** @description BAD_REQUEST */
-            400: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNAUTHENTICATED */
-            401: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Bearer challenge */
-                    "WWW-Authenticate"?: string;
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description FORBIDDEN */
-            403: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description NOT_FOUND */
-            404: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description COMPANY_REQUIRED, CONFLICT */
-            409: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description PAYLOAD_TOO_LARGE */
-            413: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description UNSUPPORTED_MEDIA_TYPE */
-            415: {
-                headers: {
-                    /** @description No storage permitted */
-                    "Cache-Control"?: "no-store";
-                    /** @description Request identifier */
-                    "X-Request-ID"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description VALIDATION_ERROR */
-            422: {
                 headers: {
                     /** @description No storage permitted */
                     "Cache-Control"?: "no-store";

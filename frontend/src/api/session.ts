@@ -258,11 +258,10 @@ export class Session {
     if (url.pathname.startsWith('/api/v1/auth/'))
       return this.network(new Request(request, { cache: 'no-store' }));
     const isPublic =
-      (request.method === 'GET' &&
-        /^(?:\/api\/v1\/(?:reference|venues(?:\/[^/]+)?|offers(?:\/[^/]+)?)|\/health\/(?:live|ready))$/.test(
-          url.pathname,
-        )) ||
-      (request.method === 'POST' && url.pathname === '/api/v1/catalog/interactions');
+      request.method === 'GET' &&
+      /^(?:\/api\/v1\/(?:reference|venues(?:\/[^/]+)?|offers(?:\/[^/]+)?)|\/health\/(?:live|ready))$/.test(
+        url.pathname,
+      );
     if (isPublic) return this.network(request);
     const epoch = this.epoch;
     const token = this.access;

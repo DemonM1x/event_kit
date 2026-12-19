@@ -1,0 +1,43 @@
+{
+  "request_timeout_seconds": 12,
+  "csrf_refresh_seconds": 300,
+  "max_in_flight": 3000,
+  "max_schedule_lag_ms": 100,
+  "resource_sample_seconds": 2,
+  "trend_seconds": 60,
+  "spike_trend_seconds": 5,
+  "thresholds": {
+    "max_error_ratio": 0.01,
+    "default": {"p95": 250, "p99": 500},
+    "operations": {
+      "generateRecommendations": {"p95": 2000, "p99": 3500},
+      "login": {"p95": 1000, "p99": 2000}
+    }
+  },
+  "profiles": {
+    "smoke": {"warmup_seconds": 0, "stages": [{"name": "smoke", "rate": 1, "seconds": 5}]},
+    "idle": {"warmup_seconds": 0, "stages": [{"name": "idle", "rate": 0, "seconds": 60}]},
+    "steady": {"warmup_seconds": 15, "stages": [{"name": "steady", "rate": 10, "seconds": 60}]},
+    "ramp": {
+      "warmup_seconds": 15,
+      "stages": [
+        {"name": "low", "rate": 1, "seconds": 30},
+        {"name": "medium", "rate": 5, "seconds": 30},
+        {"name": "higher", "rate": 10, "seconds": 30},
+        {"name": "high", "rate": 25, "seconds": 30},
+        {"name": "peak", "rate": 50, "seconds": 30}
+      ]
+    },
+    "spike": {
+      "warmup_seconds": 15,
+      "stages": [
+        {"name": "baseline", "rate": 5, "seconds": 60},
+        {"name": "spike", "rate": 50, "seconds": 15},
+        {"name": "recovery", "rate": 5, "seconds": 60}
+      ]
+    },
+    "soak": {"warmup_seconds": 15, "stages": [{"name": "soak", "rate": 5, "seconds": 3600}]}
+  },
+  "mixed": ["catalog", "catalog", "catalog", "catalog", "catalog", "catalog",
+            "catalog", "catalog", "recommend-selected", "transactions"]
+}

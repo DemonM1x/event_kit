@@ -5,6 +5,16 @@
 **Исходный продуктовый документ:** `eventkit_context_full.md`, особенно разделы 9–17, 25–28, 32.  
 **Статус:** проектирование, не описание уже реализованного сервиса. Все конкретные API, схемы, ограничения и параметры алгоритма ниже — архитектурные решения данной спецификации, если явно не указано иное.
 
+## Переход backend на Rust
+
+Целевой backend этапов P0–P12 использует Tokio, Axum и PostgreSQL 16. HTTP-адаптер, сервисы, репозитории и чистый движок рекомендаций остаются в одном процессе. Детали разработки и условия приёмки описаны в [промптах Rust](docs/backend_prompts.md) и [P15](docs/P15.md). Упоминания FastAPI, Pydantic, SQLAlchemy, Python-типов движка и команд `uv` далее описывают действующий Python-эталон и его инструменты. Для Rust сохраняются бизнес-правила, security invariants, схема PostgreSQL и наблюдаемое поведение REST.
+
+Действующий публичный контракт ограничен P0–P12 и содержит 50 бизнес-операций и два health-маршрута. Телеметрия, seller-аналитика, продвижение и сценарии E10/E12 относятся к отложенному продуктовому объёму. Их описания в продуктовых разделах предназначены для будущей работы.
+
+На время перехода `contracts/openapi.json` генерируется текущим Python-экспортёром, фиксируется на ревизии сравнения и служит общим контрактом Rust и frontend. Rust сверяет фактические маршруты, схемы и ответы с ним. Перенос владельца экспорта в Rust выполняется после P15 отдельным изменением с проверкой на семантический diff. TypeScript-типы по-прежнему генерируются из того же снимка.
+
+Rust реализуется рядом с Python в `backend-rust/`. На первом переносе существующий one-shot `migrate` продолжает применять Alembic с текущей головой `0012_inquiry_lifecycle`. Развёртывание использует один backend под прежним Compose-именем. Проверка Python и Rust идёт в разных Compose-проектах с отдельными копиями одной тестовой БД. Переключение проверяется на существующих сессиях, сохранённых подборах, заявках и ключах идемпотентности.
+
 ## 1. Цель и границы
 
 EventKit — конструктор мероприятия: заказчик задаёт параметры, получает подходящие площадки, видит включённую инфраструктуру, недостающие позиции и несколько совместимых комплектов с объяснимой сметой, затем отправляет одну заявку, разделяемую между поставщиками.
@@ -247,7 +257,6 @@ Register не создаёт сессию; UI перенаправляет на 
 | GET /favorites/venues | listFavorites | C | — → Page<VenueRead> 200 | events/Favorites |
 | PUT /favorites/venues/{venue_id} | addFavorite | C | — → 204 | catalog/FavoriteButton |
 | DELETE /favorites/venues/{venue_id} | removeFavorite | C | — → 204 | catalog/FavoriteButton |
-| POST /catalog/interactions | recordInteraction | P | CatalogInteraction → 204 | catalog/Telemetry |
 
 GET /venues filters: city_id, guests_count, format, max_price_minor (ставка, не общая стоимость), q (<=100); GET /offers: city_id, category, kind, max_price_minor (ставка), q. Общие limit/offset/sort; sort=`newest|price_asc|price_desc` (favorites newest only). q ищет substring по title, literal, не raw regex/wildcard. Favoriting только published, повтор PUT/DELETE идемпотентен; archived/draft не отображаются в listFavorites. Telemetry может отправляться для карточек каталога или реально отображённых рекомендаций; не принимает company_id, backend находит владельца. Защита от накрутки: dedup по listing/type/kind и session либо случайному first-party anonymous identifier на 30 минут; не использовать fingerprint; rate limit; без заявлений об уникальных просмотрах. Ошибка telemetry не блокирует UI.
 
@@ -264,7 +273,6 @@ GET /venues filters: city_id, guests_count, format, max_price_minor (ставк�
 | POST /events/{event_id}/recommendation-runs | generateRecommendations | C | GenerateRequest → RecommendationRunRead 201 | recommendations/Generate |
 | GET /events/{event_id}/recommendation-runs | listRecommendationRuns | C | — → Page<RecommendationRunRead> 200 | recommendations/History |
 | GET /events/{event_id}/recommendation-runs/{run_id} | getRecommendationRun | C | — → RecommendationRunRead 200 | recommendations/Compare |
-| GET /events/{event_id}/recommendation-runs/{run_id}/sponsored-offers | listSponsoredOffers | C | — → `{items:SponsoredOfferRead[]}` 200 | recommendations/Sponsored |
 
 DELETE event — soft-delete; 409 если есть pending/accepted item в любой его заявке (историю сохранять). Списки не показывают deleted. Event edit увеличивает version, старые runs остаются историческими и недоступны для новых заявок; UI отмечает их как устаревшие, пересчитывает по кнопке. Candidate sort фиксирован: available прежде unknown (при равных — стоимость, id), без сортировки от клиента. Recommendation POST — синхронный, ресурс run даже если no_match, header Idempotency-Key обязателен. `venue_id` неизвестный/непубличный — 404, существующий, но не подходит — no_match. Сравнение — локальное представление данных BundleRead, отдельный endpoint не нужен. Sponsored — максимум 3 реально подходящих активных offer для существующих дефицитов в текущих допустимых вариантах; no_match/expired/stale run → пустой список. Не подменять строки комплекта. При выборе рекламной карточки MVP открывает detail, но не изменяет сохранённый комплект.
 
@@ -305,9 +313,6 @@ POST create требует Idempotency-Key; проверяет owner event, run,
 | GET /seller/inquiries | listSellerInquiries | S | — → Page<SellerInquiryRead> 200 | seller/Inbox |
 | GET /seller/inquiries/{item_id} | getSellerInquiry | S | — → SellerInquiryRead 200 | seller/InquiryDetail |
 | POST /seller/inquiries/{item_id}/decision | decideInquiry | S | SellerDecision → SellerInquiryRead 200 | seller/InquiryDetail |
-| GET /seller/analytics | getSellerAnalytics | S | — → AnalyticsRead 200 | seller/Analytics |
-| POST /seller/promotion-requests | createPromotionRequest | S | PromotionRequestCreate → PromotionRequestRead 201 | seller/Promotion |
-| GET /seller/promotion-requests | listPromotionRequests | S | — → Page<PromotionRequestRead> 200 | seller/Promotion |
 
 Все seller routes кроме company требуют существующую компанию (409 COMPANY_REQUIRED). GET seller listings filter status; inquiries filter status (InquiryItemStatus); customer inquiries filter status (InquiryStatus); events/runs/inquiries сортировка created_at desc, id; availability starts_at asc,id; прочие newest. Analytics query `from` и `to` — обязательные ISO date inclusive, max 90 дней, UTC reporting timezone, to<=today UTC; count by timestamp соответствующего действия, включая accepted_at. Promotion only published, pending unique per listing; нельзя запрашивать при активной кампании. Изменение city_ids компании запрещено, если исключает город её неархивированной карточки. Availability change увеличивает version родителя, интервал неизменяем (delete + create), lock parent row. Продавец не может менять чужой interval через свой listing: scope обоими id.
 

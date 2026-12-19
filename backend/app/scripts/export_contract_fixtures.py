@@ -20,7 +20,6 @@ BUNDLE = "10000000-0000-4000-8000-000000000008"
 INQUIRY = "10000000-0000-4000-8000-000000000009"
 ITEM = "10000000-0000-4000-8000-000000000010"
 INTERVAL = "10000000-0000-4000-8000-000000000011"
-PROMOTION = "10000000-0000-4000-8000-000000000012"
 REQUEST = "10000000-0000-4000-8000-000000000013"
 TIMESTAMP = "2027-03-15T07:00:00Z"
 END = "2027-03-15T15:00:00Z"
@@ -145,7 +144,6 @@ inquiry_create = {
     "contact_phone": None,
     "message": "Уточните доступность, пожалуйста.",
 }
-promotion_create = {"listing_type": "offer", "listing_id": OFFER}
 
 
 def entity(identifier: str) -> dict[str, Any]:
@@ -210,8 +208,6 @@ REQUESTS: dict[str, dict[str, Any]] = {
     "GenerateRequest": {"venue_id": None, "max_bundles": 3},
     "InquiryCreate": inquiry_create,
     "SellerDecision": {"status": "accepted", "response_message": "Доступно"},
-    "PromotionRequestCreate": promotion_create,
-    "CatalogInteraction": {"listing_type": "venue", "listing_id": VENUE, "kind": "view"},
 }
 RESPONSES: dict[str, dict[str, Any]] = {
     "UserRead": user,
@@ -263,7 +259,6 @@ RESPONSES: dict[str, dict[str, Any]] = {
         "bundles": [],
         "diagnostics": {"eligible_venues": 1, "reason_codes": ["NO_COMPATIBLE_OFFERS"]},
     },
-    "SponsoredOffersRead": {"items": [{"offer": offer_read, "label": "sponsored"}]},
     "InquiryRead": entity(INQUIRY)
     | {
         "event_id": EVENT,
@@ -288,17 +283,6 @@ RESPONSES: dict[str, dict[str, Any]] = {
             "guests_count": 70,
         },
     },
-    "AnalyticsRead": {
-        "from": "2027-03-01",
-        "to": "2027-03-15",
-        "impressions": 12,
-        "views": 4,
-        "inquiries": 1,
-        "accepted": 0,
-        "conversion_rate": 0.25,
-    },
-    "PromotionRequestRead": promotion_create
-    | {"id": PROMOTION, "status": "pending", "created_at": CREATED},
 }
 PATH_IDS = {
     "event_id": EVENT,
@@ -380,16 +364,11 @@ def example_metadata(route: Planned, operation: dict[str, Any]) -> dict[str, Any
         error_headers["Retry-After"] = "30"
 
     params = operation.get("parameters", [])
-    query = (
-        {"from": "2027-03-01", "to": "2027-03-15"}
-        if route.query and route.query.__name__ == "AnalyticsFilters"
-        else {}
-    )
     return {
         "request": {
             "headers": request_headers,
             "path": {p["name"]: PATH_IDS[p["name"]] for p in params if p["in"] == "path"},
-            "query": query,
+            "query": {},
         },
         "response": {"status": route.status, "headers": response_headers},
         "error": {"status": error_status, "headers": error_headers},
@@ -464,10 +443,8 @@ def artifacts() -> dict[Path, str]:
     registry = [
         "# Реестр EventKit API",
         "",
-        "Поля DTO, обязательность, null и ограничения описаны в [OpenAPI](openapi.json). "
-        "Сценарии `planned` отвечают 503 после проверок запроса. "
-        "Для seller также проверяются роль и наличие компании. "
-        "Примеры success предназначены для разработки UI.",
+        "Контракт P0–P12 содержит 50 бизнес-операций и два health-маршрута. "
+        "Поля DTO, обязательность, null и ограничения описаны в [OpenAPI](openapi.json).",
         "",
         "P — public, A — обе роли, C — customer, S — seller. Ошибки используют ErrorResponse, "
         "код 429 сопровождается Retry-After, код 401 для Bearer сопровождается WWW-Authenticate.",
