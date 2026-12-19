@@ -4,5 +4,7 @@
   "openapi_git_blob": "c0ce2a412d1b2dacb1381834d9bca46dbd07d90f",
   "examples_git_tree": "a1d15a26b10abbff43365cff2db15419eeb0a0c9",
   "alembic_head": "0012_inquiry_lifecycle",
-  "implemented_operations": ["healthLive", "healthReady"]
+  "implemented_operations": [
+    "healthLive", "healthReady", "register", "login", "refresh", "logout", "getCsrf", "getMe", "updateMe"
+  ]
 }

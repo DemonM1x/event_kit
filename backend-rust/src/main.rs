@@ -6,6 +6,7 @@ use std::{
 };
 
 use eventkit_backend::{
+    auth::AuthService,
     config::{self, RuntimeConfig},
     db,
     http::{self, AppState},
@@ -31,16 +32,17 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
-    let cleanup = match args.first().map(String::as_str) {
-        None => false,
+    let command = args.first().map(String::as_str);
+    match command {
+        None => {}
         Some("--export-openapi") if args.len() == 1 => {
             print!("{}", http::OPENAPI);
             return Ok(());
         }
         Some("--check-ready") if args.len() == 1 => return check_ready().await,
-        Some("--cleanup-rate-limits") if args.len() == 1 => true,
+        Some("--cleanup-rate-limits" | "--cleanup-auth-sessions") if args.len() == 1 => {}
         _ => return Err("Unknown EventKit command".into()),
-    };
+    }
     let config = RuntimeConfig::load().map_err(|error| error.to_string())?;
     tracing_subscriber::fmt()
         .json()
@@ -50,14 +52,23 @@ async fn run() -> Result<(), String> {
         .init();
     let pool = db::pool(config.database, &config.backend.pool)
         .map_err(|_| "Could not configure PostgreSQL pool")?;
+    if command == Some("--cleanup-auth-sessions") {
+        let count = AuthService::cleanup(&pool, &SystemClock)
+            .await
+            .map_err(|_| "Could not clean auth sessions")?;
+        tracing::info!(event = "auth_sessions_cleaned", count);
+        pool.close();
+        return Ok(());
+    }
+    let clock = Arc::new(SystemClock);
     let limiter = RateLimiter::new(
         pool.clone(),
         config.backend.rate,
         &config.rate_limit_secret,
-        Arc::new(SystemClock),
+        clock.clone(),
     )
     .map_err(|_| "Could not configure rate limiter")?;
-    if cleanup {
+    if command == Some("--cleanup-rate-limits") {
         let count = limiter
             .cleanup()
             .await
@@ -66,6 +77,18 @@ async fn run() -> Result<(), String> {
         pool.close();
         return Ok(());
     }
+    let auth = Arc::new(
+        AuthService::new(
+            pool.clone(),
+            limiter.clone(),
+            config.backend.auth,
+            &config.jwt_secret,
+            &config.csrf_secret,
+            clock,
+        )
+        .await
+        .map_err(|_| "Could not configure authentication")?,
+    );
     let state = AppState {
         pool: pool.clone(),
         limiter,
@@ -78,7 +101,8 @@ async fn run() -> Result<(), String> {
         .map_err(|_| "Could not bind EventKit HTTP listener")?;
     axum::serve(
         listener,
-        http::app(state, config.environment).into_make_service_with_connect_info::<SocketAddr>(),
+        http::app(state, auth, config.environment)
+            .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown())
     .await

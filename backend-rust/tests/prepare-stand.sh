@@ -5,7 +5,12 @@ set -euo pipefail
 stand=$(mktemp -d "$PWD/.env.rust-stand.XXXXXX")
 chmod 700 "$stand"
 for role in jwt csrf rate_limit; do
-  openssl rand -base64 32 | tr '+/' '-_' > "$stand/$role"
+  if [[ -n ${2:-} ]]; then
+    key="${role^^}_SECRET_FILE"
+    cp -- "$(sed -n "s/^${key}=//p" "$2")" "$stand/$role"
+  else
+    openssl rand -base64 32 | tr '+/' '-_' > "$stand/$role"
+  fi
   chmod 644 "$stand/$role"
 done
 bootstrap=$(openssl rand -hex 32)

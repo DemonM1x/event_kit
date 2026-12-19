@@ -13,6 +13,7 @@ pub struct AppError {
     message: &'static str,
     details: Vec<ErrorDetail>,
     retry_after: Option<u64>,
+    bearer_challenge: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -64,6 +65,7 @@ impl AppError {
             message,
             details: Vec::new(),
             retry_after: None,
+            bearer_challenge: false,
         }
     }
 
@@ -90,7 +92,24 @@ impl AppError {
     }
 
     pub fn with_code(self, code: &'static str) -> Self {
-        Self { code, ..self }
+        let message = match code {
+            "INVALID_CREDENTIALS" => "Неверный email или пароль",
+            "EMAIL_ALREADY_EXISTS" => "Этот email уже зарегистрирован",
+            "CSRF_FAILED" => "Не удалось подтвердить безопасность запроса",
+            _ => self.message,
+        };
+        Self {
+            code,
+            message,
+            ..self
+        }
+    }
+
+    pub fn bearer_required() -> Self {
+        Self {
+            bearer_challenge: true,
+            ..Self::new(StatusCode::UNAUTHORIZED)
+        }
     }
 
     pub fn render(self, request_id: Uuid) -> Response {
@@ -108,7 +127,7 @@ impl AppError {
                 .headers_mut()
                 .insert(header::RETRY_AFTER, HeaderValue::from(seconds));
         }
-        if self.status == StatusCode::UNAUTHORIZED {
+        if self.bearer_challenge {
             response
                 .headers_mut()
                 .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));

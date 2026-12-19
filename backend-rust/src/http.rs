@@ -2,6 +2,7 @@ use std::{
     error::Error,
     net::{IpAddr, SocketAddr},
     panic::AssertUnwindSafe,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -21,6 +22,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::{
+    auth::{self, AuthService},
     config::{Environment, HttpConfig},
     db::{self, DbPool},
     error::AppError,
@@ -46,10 +48,11 @@ pub struct AppState {
 #[derive(Clone, Copy)]
 pub struct RequestId(pub Uuid);
 
-pub fn app(state: AppState, environment: Environment) -> Router {
+pub fn app(state: AppState, auth: Arc<AuthService>, environment: Environment) -> Router {
     let mut routes = Router::new()
         .route("/health/live", get(live).head(no_head))
-        .route("/health/ready", get(ready).head(no_head));
+        .route("/health/ready", get(ready).head(no_head))
+        .merge(auth::http::routes(auth));
     if environment == Environment::Development {
         routes = routes
             .route("/openapi.json", get(openapi).head(no_head))
@@ -65,7 +68,7 @@ pub fn with_http_layer(routes: Router<AppState>, state: AppState) -> Router {
         .with_state(state)
 }
 
-async fn no_head() -> impl IntoResponse {
+pub(crate) async fn no_head() -> impl IntoResponse {
     (
         [(header::ALLOW, "GET")],
         AppError::new(StatusCode::METHOD_NOT_ALLOWED),
@@ -99,7 +102,7 @@ async fn openapi() -> impl IntoResponse {
 
 async fn docs() -> Html<&'static str> {
     Html(
-        "<!doctype html><html lang='en'><meta charset='utf-8'><title>EventKit API</title><h1>EventKit API</h1><p><a href='/openapi.json'>OpenAPI JSON</a></p><h2>Rust P0–P1 routes</h2><ul><li>GET /health/live — healthLive</li><li>GET /health/ready — healthReady</li></ul></html>",
+        "<!doctype html><html lang='en'><meta charset='utf-8'><title>EventKit API</title><h1>EventKit API</h1><p><a href='/openapi.json'>OpenAPI JSON</a></p><h2>Rust P0–P2</h2><ul><li>GET /health/live and /health/ready</li><li>GET /api/v1/auth/csrf</li><li>POST /api/v1/auth/register, /login, /refresh and /logout</li><li>GET and PATCH /api/v1/me</li></ul></html>",
     )
 }
 
@@ -119,11 +122,18 @@ async fn request_layer(
     let operation = match (request.method(), request.uri().path()) {
         (&Method::GET, "/health/live") => Some("healthLive"),
         (&Method::GET, "/health/ready") => Some("healthReady"),
+        (&Method::GET, "/api/v1/auth/csrf") => Some("getCsrf"),
+        (&Method::POST, "/api/v1/auth/register") => Some("register"),
+        (&Method::POST, "/api/v1/auth/login") => Some("login"),
+        (&Method::POST, "/api/v1/auth/refresh") => Some("refresh"),
+        (&Method::POST, "/api/v1/auth/logout") => Some("logout"),
+        (&Method::GET, "/api/v1/me") => Some("getMe"),
+        (&Method::PATCH, "/api/v1/me") => Some("updateMe"),
         _ => None,
     };
     let get_only = matches!(
         request.uri().path(),
-        "/health/live" | "/health/ready" | "/openapi.json" | "/docs"
+        "/health/live" | "/health/ready" | "/openapi.json" | "/docs" | "/api/v1/auth/csrf"
     );
     request.extensions_mut().insert(RequestId(identifier));
     let result = tokio::time::timeout(
@@ -417,8 +427,20 @@ mod tests {
             allowed_origins: Vec::new(),
             trusted_proxies: Vec::new(),
         };
+        let auth = Arc::new(
+            AuthService::new(
+                state.pool.clone(),
+                state.limiter.clone(),
+                serde_json::from_value(backend["auth"].clone()).unwrap(),
+                b"jwt fixture",
+                b"csrf fixture",
+                Arc::new(SystemClock),
+            )
+            .await
+            .unwrap(),
+        );
         for environment in [Environment::Test, Environment::Production] {
-            let app = app(state.clone(), environment);
+            let app = app(state.clone(), auth.clone(), environment);
             for path in ["/docs", "/openapi.json"] {
                 let response = app
                     .clone()

@@ -41,6 +41,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           py_env=$(bash backend-rust/tests/prepare-stand.sh 18751)
-          rust_env=$(bash backend-rust/tests/prepare-stand.sh 18752)
+          rust_env=$(bash backend-rust/tests/prepare-stand.sh 18752 "$py_env")
           bash backend-rust/tests/http-stand.sh "$py_env" eventkit-p01-python python
           EVENTKIT_RUN_POSTGRES_TESTS=1 bash backend-rust/tests/http-stand.sh "$rust_env" eventkit-p01-rust rust
+          bash backend-rust/tests/auth-interop-stand.sh "$py_env" eventkit-p01-python "$rust_env" eventkit-p01-rust

@@ -85,28 +85,28 @@ pub struct HttpConfig {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthConfig {
-    access_ttl_seconds: u32,
-    refresh_ttl_seconds: u32,
-    session_ttl_seconds: u32,
-    csrf_ttl_seconds: u32,
-    jwt_leeway_seconds: u32,
-    argon_memory_kib: u32,
-    argon_time_cost: u32,
-    argon_parallelism: u32,
-    max_parallel_hashes: u32,
-    cookies: CookieConfig,
+    pub(crate) access_ttl_seconds: u32,
+    pub(crate) refresh_ttl_seconds: u32,
+    pub(crate) session_ttl_seconds: u32,
+    pub(crate) csrf_ttl_seconds: u32,
+    pub(crate) jwt_leeway_seconds: u32,
+    pub(crate) argon_memory_kib: u32,
+    pub(crate) argon_time_cost: u32,
+    pub(crate) argon_parallelism: u32,
+    pub(crate) max_parallel_hashes: u32,
+    pub(crate) cookies: CookieConfig,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CookieConfig {
-    secure: bool,
-    refresh_name: String,
-    dev_refresh_name: String,
-    csrf_name: String,
-    dev_csrf_name: String,
-    context_name: String,
-    dev_context_name: String,
+pub(crate) struct CookieConfig {
+    pub(crate) secure: bool,
+    pub(crate) refresh_name: String,
+    pub(crate) dev_refresh_name: String,
+    pub(crate) csrf_name: String,
+    pub(crate) dev_csrf_name: String,
+    pub(crate) context_name: String,
+    pub(crate) dev_context_name: String,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -137,6 +137,8 @@ pub struct RuntimeConfig {
     pub trusted_proxies: Vec<IpNet>,
     pub database: PgConnectOptions,
     pub backend: BackendConfig,
+    pub jwt_secret: Vec<u8>,
+    pub csrf_secret: Vec<u8>,
     pub rate_limit_secret: Vec<u8>,
 }
 
@@ -199,6 +201,8 @@ impl RuntimeConfig {
             trusted_proxies,
             database: database_options(&required("DATABASE_URL")?)?,
             backend,
+            jwt_secret: jwt,
+            csrf_secret: csrf,
             rate_limit_secret,
         })
     }

@@ -7,3 +7,4 @@
 !backend-rust/src/**
 !contracts/
 !contracts/openapi.json
+!backend/app/schemas/email_tlds.json

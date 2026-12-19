@@ -26,3 +26,5 @@ services:
             - tests/
         - action: rebuild
           path: ./contracts/openapi.json
+        - action: rebuild
+          path: ./backend/app/schemas/email_tlds.json

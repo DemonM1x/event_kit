@@ -60,7 +60,17 @@ http_tests 1
 [[ $(sql <<< "SELECT count(*) FROM users") == 1 ]]
 [[ $(sql <<< "SELECT count(*) FROM events") == 0 ]]
 
+db_endpoint=$("${dc[@]}" port db 5432)
+migration_dsn=$(sed -n 's/^MIGRATION_DATABASE_URL=//p' "$env_file")
+export EVENTKIT_P2_DATABASE_URL="${migration_dsn/@db:5432/@$db_endpoint}"
+docker run --rm --network host \
+  -v "$PWD/backend-rust/tests/http:/http-tests:ro" \
+  -e "EVENTKIT_BASE_URL=$url" -e EVENTKIT_P2_DATABASE_URL eventkit-backend:test \
+  python -m pytest -p no:cacheprovider /http-tests/auth_http.py
+
 if [[ "$implementation" == rust ]]; then
+  "${dc[@]}" exec -T backend eventkit-backend --cleanup-auth-sessions
+  [[ $(sql <<< "SELECT count(*) FROM auth_sessions WHERE family_expires_at <= now()") == 0 ]]
   "${dc[@]}" exec -T backend eventkit-backend --check-ready
   docker run --rm --network none eventkit-backend-rust:local --export-openapi | cmp - contracts/openapi.json
   if [[ ${EVENTKIT_RUN_POSTGRES_TESTS:-0} == 1 ]]; then

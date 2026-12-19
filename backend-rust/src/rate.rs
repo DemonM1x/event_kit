@@ -14,15 +14,23 @@ use crate::{
 
 pub trait Clock: Send + Sync {
     fn unix_seconds(&self) -> i64;
+
+    fn unix_micros(&self) -> i64 {
+        self.unix_seconds() * 1_000_000
+    }
 }
 
 pub struct SystemClock;
 
 impl Clock for SystemClock {
     fn unix_seconds(&self) -> i64 {
+        self.unix_micros().div_euclid(1_000_000)
+    }
+
+    fn unix_micros(&self) -> i64 {
         match SystemTime::now().duration_since(UNIX_EPOCH) {
-            Ok(elapsed) => elapsed.as_secs() as i64,
-            Err(error) => -(error.duration().as_secs() as i64) - 1,
+            Ok(elapsed) => elapsed.as_micros() as i64,
+            Err(error) => -(error.duration().as_micros() as i64) - 1,
         }
     }
 }

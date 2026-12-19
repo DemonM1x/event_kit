@@ -3,6 +3,7 @@ ENV RUSTUP_TOOLCHAIN=1.91.1
 WORKDIR /app/backend-rust
 COPY backend-rust/Cargo.toml backend-rust/Cargo.lock backend-rust/rust-toolchain.toml ./
 COPY contracts/openapi.json /app/contracts/openapi.json
+COPY backend/app/schemas/email_tlds.json /app/backend/app/schemas/email_tlds.json
 COPY backend-rust/src ./src
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/backend-rust/target \
