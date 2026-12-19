@@ -214,7 +214,10 @@ fn email(value: &str, registration: bool) -> Result<String, Invalid> {
     let local: String = local.nfc().collect();
     if source.len() > 254
         || !valid_local_part(&local)
-        || !domain.chars().enumerate().all(|(index, ch)| safe_email_character(index, ch))
+        || !domain
+            .chars()
+            .enumerate()
+            .all(|(index, ch)| safe_email_character(index, ch))
     {
         return Err(Invalid::Value);
     }
