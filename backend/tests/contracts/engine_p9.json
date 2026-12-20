@@ -1,0 +1,48 @@
+{
+  "conference": {},
+  "exact_budget": {"event": {"budget_minor": 15650000}},
+  "one_kopeck_over": {"event": {"budget_minor": 15649999}},
+  "missing_required_offer": {"offers": {"mic": {}, "sound": {}, "video": {}}},
+  "catering_forbidden": {"venues": [{"external_catering_allowed": false}]},
+  "venue_missing": {"venues": []},
+  "unavailable_over_budget": {
+    "venues": [{"price_minor": 25000001, "availability_intervals": [{"starts_at": "2027-03-15T07:00:00Z", "ends_at": "2027-03-15T08:00:00Z", "status": "unavailable"}]}]
+  },
+  "unknown_offer": {"offers": {"mic": {}, "sound": {}, "video": {"availability_intervals": []}, "catering": {}}},
+  "three_strategies_prefer_available_and_break_ties": {
+    "venues": [
+      {},
+      {"id": "10000000-0000-4000-8000-000000000022"},
+      {"id": "10000000-0000-4000-8000-000000000020", "availability_intervals": [], "price_minor": 1000000},
+      {"id": "10000000-0000-4000-8000-000000000021", "company_id": "10000000-0000-4000-8000-000000000005", "price_minor": 8200000}
+    ]
+  },
+  "optional_purchase_and_gap": {
+    "event": {"requirements": [{"code": "video_recording", "priority": "optional"}, {"code": "catering", "priority": "optional"}]},
+    "offers": {"mic": {}, "sound": {}, "video": {"quantity_available": 1}}
+  },
+  "selected_venue": {
+    "venues": [{}, {"id": "10000000-0000-4000-8000-000000000022", "price_minor": 1000000}],
+    "selected_venue_id": "10000000-0000-4000-8000-000000000003",
+    "max_bundles": 1
+  },
+  "beam_pruned": {
+    "config": {"beam_width": 1},
+    "offers": {"mic": {}, "sound": {}, "av_kit": {}, "video": {}, "catering": {}}
+  },
+  "expansions_without_full_bundle": {"config": {"max_expansions": 1}},
+  "expansions_with_full_bundle": {
+    "config": {"max_expansions": 4},
+    "event": {"requirements": [{"code": "video_recording", "priority": "optional"}, {"code": "catering", "priority": "required"}, {"code": "lighting", "priority": "optional"}]},
+    "offers": {"mic": {}, "sound": {}, "video": {}, "catering": {}, "av_kit": {"provides": [{"code": "lighting", "quantity": 1}]}}
+  },
+  "split_stock_and_delivery": {
+    "offers": {"mic": {}, "sound": {}, "video": {}, "catering": {"quantity_available": 45, "delivery_minor": 1000}, "av_kit": {"category": "catering", "provides": [{"code": "catering", "quantity": 5}], "quantity_available": 5, "price_unit": "flat", "price_minor": 350000, "power_watts": 0}}
+  },
+  "selected_card_is_not_revisited": {
+    "offers": {"mic": {"provides": [{"code": "microphone", "quantity": 1}, {"code": "video_recording", "quantity": 1}], "quantity_available": 8, "power_watts": 1}, "sound": {}, "catering": {}}
+  },
+  "fractional_config": {
+    "config": {"timeout_seconds": 0.00001, "score_weights": {"availability_factor": "0.00000010", "budget_efficiency": "0.2500", "included_coverage": 0.25, "optional_coverage": 0.2, "supplier_efficiency": "0.29999990"}}
+  }
+}

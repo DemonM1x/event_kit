@@ -32,6 +32,9 @@ services:
     command: ["alembic", "upgrade", "head"]
     environment:
       MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL}
+      REQUIREMENT_RULES_PATH: ${REQUIREMENT_RULES_PATH:?Set REQUIREMENT_RULES_PATH}
+    volumes:
+      - ./config:/app/config:ro
     networks: [db_net]
     depends_on:
       db:

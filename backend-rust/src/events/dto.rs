@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{AppError, ErrorDetail},
-    seller::reference::{EventFormat, EventType, RequirementCode},
+    recommendation_engine::types::{EventFormat, EventType, RequirementCode},
     validation::{BodyFields, Invalid, integer, parse_timestamp, text, timestamp},
 };
 

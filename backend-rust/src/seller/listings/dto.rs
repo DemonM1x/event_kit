@@ -7,13 +7,11 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
+    recommendation_engine::types::{EventFormat, RequirementCode},
     validation::{BodyFields, Invalid, integer, text, timestamp},
 };
 
-use super::super::{
-    dto::{PublicCompanyRead, city_ids},
-    reference::{EventFormat, RequirementCode},
-};
+use super::super::dto::{PublicCompanyRead, city_ids};
 use super::repository::Row;
 
 pub(super) use crate::pagination::{Page, Pagination, QueryFields, decimal};

@@ -73,7 +73,9 @@ docker compose run --rm --no-deps backend uv sync --offline --frozen --no-dev
 docker compose up -d backend
 ```
 
-Миграция `0004_reference_company` добавляет Москву в справочник. Для повторного запуска seed используйте миграционную роль. Повторный запуск сохраняет существующую запись города.
+Миграция `0004_reference_company` добавляет Москву в справочник. Seed повторно проверяет запись города
+и заполняет версию правил требований из `REQUIREMENT_RULES_PATH`. Команда работает с миграционной
+ролью, сохраняет совпадающие записи и откатывает транзакцию при конфликте содержимого той же версии.
 
 ```sh
 docker compose run --rm --no-deps migrate python -m app.scripts.seed_reference

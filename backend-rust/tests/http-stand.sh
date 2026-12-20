@@ -66,9 +66,7 @@ export EVENTKIT_P2_DATABASE_URL="${migration_dsn/@db:5432/@$db_endpoint}"
 runtime_dsn=$(sed -n 's/^DATABASE_URL=//p' "$env_file")
 export EVENTKIT_TEST_DATABASE_URL="${runtime_dsn/@db:5432/@$db_endpoint}"
 for _ in 1 2; do
-  "${dc[@]}" run --rm --no-deps \
-    -v "$PWD/config/requirement_rules.v1.json:/p3-rules.json:ro" \
-    -e REQUIREMENT_RULES_PATH=/p3-rules.json migrate python -m app.scripts.seed_reference
+  "${dc[@]}" run --rm --no-deps migrate python -m app.scripts.seed_reference
 done
 docker run --rm --network host \
   -v "$PWD/backend-rust/tests/http:/http-tests:ro" \

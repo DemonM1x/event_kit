@@ -3,13 +3,11 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
+    recommendation_engine::types::EventFormat,
     validation::{Invalid, text},
 };
 
-use super::super::{
-    super::reference::EventFormat,
-    dto::{OFFER_CATEGORIES, OFFER_KINDS, PRICE, Pagination, QueryFields, decimal},
-};
+use super::super::dto::{OFFER_CATEGORIES, OFFER_KINDS, PRICE, Pagination, QueryFields, decimal};
 
 #[derive(Default)]
 pub(super) enum Sort {

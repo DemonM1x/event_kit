@@ -179,6 +179,7 @@ checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
 dependencies = [
  "iana-time-zone",
  "num-traits",
+ "serde",
  "windows-link",
 ]
 
@@ -366,6 +367,8 @@ dependencies = [
  "idna",
  "ipnet",
  "jsonwebtoken",
+ "num-bigint-dig",
+ "num-traits",
  "percent-encoding",
  "ring",
  "serde",
@@ -962,6 +965,7 @@ dependencies = [
  "num-iter",
  "num-traits",
  "rand",
+ "serde",
  "smallvec",
  "zeroize",
 ]

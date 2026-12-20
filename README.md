@@ -22,3 +22,20 @@ docker compose ps -a
 Справочник, компания и карточки продавца описаны в [отчёте P3–P4](docs/P3_P4.md).
 Календарь доступности описан в [отчёте P5](docs/P5-P6.md#p5), публичный каталог и избранное — в [отчёте P6](docs/P5-P6.md#p6).
 Создание, список, просмотр и редактирование мероприятий описаны в [отчёте P7](docs/P7.md).
+
+P8 переносит доменный расчёт потребностей, доступности, совместимости и стоимости комплекта в
+`backend-rust/src/recommendation_engine`. Общие сценарии Python и Rust хранятся в
+[`backend/tests/contracts/engine_p8.json`](backend/tests/contracts/engine_p8.json). Из `backend-rust/`
+их можно запустить командой `cargo test --locked --test engine_p8`, а из `backend/` —
+`uv run pytest tests/contracts/test_engine_p8.py`. Эти проверки работают без HTTP и PostgreSQL.
+Версионированный seed правил выполняется сервисом `migrate` по [инструкции локального запуска](docs/local-setup.md).
+
+P9 добавляет ограниченный поиск комплектов, три стратегии выбора и точный scoring. Движок принимает
+проверенную конфигурацию из `config/recommendation.json` и сигнал отмены от вызывающего кода.
+Как и закреплённый Python-эталон, поиск пропускает уже выбранную карточку при обработке следующего
+дефицита. Увеличение её количества по §9.5 требует согласованного обновления обоих движков.
+
+Общие сценарии P9 находятся в [engine_p9.json](backend/tests/contracts/engine_p9.json).
+Проверки можно запустить без HTTP и PostgreSQL из `backend-rust/` командой
+`cargo test --locked --test engine_p9` и из `backend/` командой
+`uv run pytest tests/contracts/test_engine_p9.py`.
