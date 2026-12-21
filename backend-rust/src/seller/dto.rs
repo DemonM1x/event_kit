@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    validation::{BodyFields, Invalid, email, text, timestamp},
+    validation::{BodyFields, Invalid, email, nullable_phone, phone, text, timestamp},
 };
 
 use super::{Company, CompanyChanges, CompanyData};
@@ -160,28 +160,6 @@ fn description(value: &str) -> Result<String, Invalid> {
 
 fn contact_email(value: &str) -> Result<String, Invalid> {
     email(value, false)
-}
-
-fn nullable_phone(value: &Value) -> Result<Option<String>, Invalid> {
-    if value.is_null() {
-        return Ok(None);
-    }
-    phone(string(value)?).map(Some)
-}
-
-fn phone(value: &str) -> Result<String, Invalid> {
-    let value = text(value, false)?;
-    if value.chars().count() > 32 {
-        return Err(Invalid::Range);
-    }
-    match value.as_bytes() {
-        [b'+', b'1'..=b'9', digits @ ..]
-            if (1..=14).contains(&digits.len()) && digits.iter().all(u8::is_ascii_digit) =>
-        {
-            Ok(value.into())
-        }
-        _ => Err(Invalid::Value),
-    }
 }
 
 pub(super) fn city_ids(fields: &mut BodyFields<'_>, required: bool) -> Option<Vec<Uuid>> {

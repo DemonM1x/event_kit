@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from auth_http import bearer, browser, check, connect, login, registration, signup
 from auth_interop import copy_user_auth
+from inquiries_http import INQUIRIES, inquiry_body, inquiry_path
 from recommendations_http import (
     check_golden,
     conference,
@@ -134,6 +135,39 @@ async def test_recommendation_history_and_idempotency_after_backend_switch(
             )
             page = check(await target.get(path, headers=customer), 200).json()
             assert page["items"] == [independent, written]
+
+            # Submit a bundle produced by the other backend, then switch the inquiry reader.
+            (bundle,) = written["bundles"]
+            inquiry_key = uuid4()
+            inquiry_headers = idempotent(customer, inquiry_key)
+            submission = inquiry_body(written, bundle)
+            inquiry = check(
+                await target.post(inquiry_path(event), headers=inquiry_headers, json=submission),
+                201,
+            ).json()
+            assert inquiry["total_minor"] == bundle["total_minor"]
+            (item,) = inquiry["items"]
+            assert item["lines"] == bundle["lines"]
+            inquiry_id = [UUID(inquiry["id"])]
+            async with writer_db.transaction():
+                await copy_rows(reader_db, writer_db, "inquiries", "id", inquiry_id)
+                await copy_rows(reader_db, writer_db, "inquiry_items", "inquiry_id", inquiry_id)
+                await copy_rows(reader_db, writer_db, "idempotency_keys", "key", [inquiry_key])
+            assert check(
+                await source.post(inquiry_path(event), headers=inquiry_headers, json=submission),
+                201,
+            ).json() == inquiry
+            read = check(await source.get(f"{INQUIRIES}/{inquiry['id']}", headers=customer), 200)
+            assert read.headers["ETag"] == '"1"'
+            assert read.json() == inquiry
+
+            if writer == "PYTHON":
+                seller_item = check(
+                    await source.get(f"/api/v1/seller/inquiries/{item['id']}", headers=seller), 200
+                ).json()
+                assert seller_item["event_summary"]["title"] == event["title"]
+                assert seller_item["lines"] == bundle["lines"]
+                assert seller_item["contact_email"] == submission["contact_email"]
     finally:
         await reader_db.close()
         await writer_db.close()

@@ -28,6 +28,7 @@ use crate::{
     error::AppError,
     events,
     input::{ParsedJson, guard_query, single_header, strict_json, uuid_header},
+    inquiries,
     rate::{Clock, RateLimiter, Scope},
     recommendations::{self, RecommendationService},
     seller,
@@ -68,7 +69,9 @@ pub fn app(
         .merge(auth::http::routes())
         .merge(seller::http::routes())
         .merge(events::http::routes())
-        .merge(recommendations::http::routes().layer(Extension(recommendations)))
+        .merge(recommendations::http::routes())
+        .merge(inquiries::http::routes())
+        .layer(Extension(recommendations))
         .layer(Extension(auth));
     if environment == Environment::Development {
         routes = routes
@@ -202,6 +205,9 @@ async fn request_layer(
         (&Method::GET, "/api/v1/events/{event_id}/recommendation-runs/{run_id}") => {
             Some("getRecommendationRun")
         }
+        (&Method::POST, "/api/v1/events/{event_id}/inquiries") => Some("createInquiry"),
+        (&Method::GET, "/api/v1/inquiries") => Some("listInquiries"),
+        (&Method::GET, "/api/v1/inquiries/{inquiry_id}") => Some("getInquiry"),
         _ => None,
     };
     let get_only = matches!(

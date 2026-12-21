@@ -99,6 +99,9 @@ impl AppError {
             "INVALID_CREDENTIALS" => "Неверный email или пароль",
             "EMAIL_ALREADY_EXISTS" => "Этот email уже зарегистрирован",
             "CSRF_FAILED" => "Не удалось подтвердить безопасность запроса",
+            "STALE_RECOMMENDATION" => {
+                "Подбор устарел. Пересчитайте комплект и отправьте заявку снова"
+            }
             _ => self.message,
         };
         Self {

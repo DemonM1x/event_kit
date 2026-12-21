@@ -17,9 +17,9 @@ use crate::{
 
 use super::dto::{BundleRead, RunRead};
 
-const SNAPSHOT_SCHEMA_VERSION: i32 = 1;
+pub(crate) const SNAPSHOT_SCHEMA_VERSION: i32 = 1;
 
-pub(super) async fn begin_snapshot(db: &mut PgConnection) -> Result<(), AppError> {
+pub(crate) async fn begin_snapshot(db: &mut PgConnection) -> Result<(), AppError> {
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         .execute(db)
         .await?;
@@ -61,7 +61,7 @@ pub(super) async fn require_published_venue(
         .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND))
 }
 
-pub(super) async fn venues(
+pub(crate) async fn venues(
     db: &mut PgConnection,
     city_id: Uuid,
     selected: Option<Uuid>,
@@ -92,9 +92,10 @@ pub(super) async fn venues(
     Ok(rows.into_iter().map(|Json(venue)| venue).collect())
 }
 
-pub(super) async fn offers(
+pub(crate) async fn offers(
     db: &mut PgConnection,
     city_id: Uuid,
+    selected: Option<&[Uuid]>,
 ) -> Result<Vec<OfferSpec>, AppError> {
     let rows = sqlx::query_scalar::<_, Json<OfferSpec>>(
         "SELECT json_build_object(
@@ -112,24 +113,27 @@ pub(super) async fn offers(
                 SELECT json_build_object('starts_at', starts_at, 'ends_at', ends_at, 'status', status)
                 FROM offer_availability WHERE offer_id = o.id ORDER BY starts_at, id))
          FROM offers o WHERE o.status = 'published'
+           AND ($2::uuid[] IS NULL OR o.id = ANY($2))
            AND EXISTS (SELECT 1 FROM offer_cities WHERE offer_id = o.id AND city_id = $1)
          ORDER BY o.id",
     )
     .bind(city_id)
+    .bind(selected)
     .fetch_all(db)
     .await?;
     Ok(rows.into_iter().map(|Json(offer)| offer).collect())
 }
 
 #[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub(super) enum Listing {
+pub(crate) enum Listing {
     Offer,
     Venue,
 }
 
-pub(super) async fn verify_listings(
+pub(crate) async fn verify_listings(
     db: &mut PgConnection,
     versions: BTreeMap<(Uuid, Listing), i64>,
+    conflict_code: &'static str,
 ) -> Result<(), AppError> {
     for ((id, listing), version) in versions {
         let query = match listing {
@@ -145,7 +149,7 @@ pub(super) async fn verify_listings(
             .fetch_optional(&mut *db)
             .await?;
         if actual != Some(version) {
-            return Err(AppError::new(StatusCode::CONFLICT).with_code("VERSION_CONFLICT"));
+            return Err(AppError::new(StatusCode::CONFLICT).with_code(conflict_code));
         }
     }
     Ok(())
@@ -227,7 +231,7 @@ const RUN_PROJECTION: &str = "SELECT jsonb_build_object(
     'algorithm_version', r.algorithm_version, 'created_at', r.created_at,
     'expires_at', r.expires_at, 'status', r.status, 'diagnostics', r.diagnostics,
     'bundles', COALESCE((
-        SELECT jsonb_agg(b.snapshot ORDER BY
+        SELECT jsonb_agg((b.snapshot - 'schema_version') ORDER BY
             CASE b.strategy WHEN 'cheapest' THEN 0 WHEN 'balanced' THEN 1 ELSE 2 END, b.id)
         FROM recommendation_bundles b WHERE b.run_id = r.id
     ), '[]'::jsonb))

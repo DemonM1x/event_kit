@@ -86,7 +86,8 @@ pub(super) struct VenueCandidate {
 }
 
 #[derive(Deserialize, Serialize)]
-pub(super) struct BundleRead {
+#[serde(deny_unknown_fields)]
+pub(crate) struct BundleRead {
     pub id: Uuid,
     pub venue_id: Uuid,
     pub strategy: BundleStrategy,
@@ -96,7 +97,7 @@ pub(super) struct BundleRead {
     unfulfilled_optional: Vec<ItemQuantity>,
     pub total_minor: i64,
     pub budget_reserve_minor: i64,
-    supplier_count: usize,
+    pub supplier_count: usize,
     availability: Availability,
     explanations: Vec<String>,
 }

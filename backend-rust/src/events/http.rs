@@ -41,7 +41,7 @@ pub(crate) fn routes() -> Router<AppState> {
         )
 }
 
-struct EventId(Uuid);
+pub(crate) struct EventId(pub Uuid);
 
 impl FromRequestParts<AppState> for EventId {
     type Rejection = AppError;

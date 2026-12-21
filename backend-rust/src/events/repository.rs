@@ -8,13 +8,13 @@ use crate::{error::AppError, pagination::Pagination, recommendation_engine::type
 use super::{EventData, EventKey, Requirement};
 
 #[derive(FromRow)]
-pub(super) struct Row {
+pub(crate) struct Row {
     pub id: Uuid,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub version: i64,
     #[sqlx(flatten)]
-    pub data: EventData,
+    pub(super) data: EventData,
 }
 
 // Each read takes the parent version and ordered requirements from one statement snapshot.
@@ -33,7 +33,7 @@ pub(super) async fn active_city(db: &mut PgConnection, city_id: Uuid) -> Result<
     .await?)
 }
 
-pub(super) async fn get(db: &mut PgConnection, key: EventKey) -> Result<Row, AppError> {
+pub(crate) async fn get(db: &mut PgConnection, key: EventKey) -> Result<Row, AppError> {
     sqlx::query_as(&format!(
         "SELECT e.*, {REQUIREMENTS} AS requirements FROM events e
          WHERE {OWNED}",

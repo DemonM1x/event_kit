@@ -1,4 +1,4 @@
-mod dto;
+pub(crate) mod dto;
 pub(crate) mod http;
 pub(crate) mod repository;
 pub(crate) mod service;

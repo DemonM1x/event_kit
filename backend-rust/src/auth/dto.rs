@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    validation::{BodyFields, Invalid, email, text, timestamp},
+    validation::{BodyFields, Invalid, email, person_name, timestamp},
 };
 
 use super::{Role, repository::User};
@@ -57,7 +57,7 @@ pub(super) struct AuthResponse {
 impl Registration {
     pub(super) fn parse(body: Value) -> Result<Self, AppError> {
         let mut fields = BodyFields::new(&body)?;
-        let name = fields.read("name", name);
+        let name = fields.read("name", person_name);
         let email = fields.read("email", |value| email(value, true));
         let password = fields.read("password", |value| password(value, 8));
         let role = fields.read("role", |value| Role::parse(value).ok_or(Invalid::Value));
@@ -92,17 +92,9 @@ impl Login {
 impl ProfilePatch {
     pub(super) fn parse(body: Value) -> Result<Self, AppError> {
         let mut fields = BodyFields::new(&body)?;
-        let name = fields.read("name", name);
+        let name = fields.read("name", person_name);
         fields.finish(&["name"], name.map(|name| Self { name }))
     }
-}
-
-fn name(value: &str) -> Result<String, Invalid> {
-    let value = text(value, false)?;
-    if !(2..=100).contains(&value.chars().count()) {
-        return Err(Invalid::Range);
-    }
-    Ok(value.into())
 }
 
 fn password(value: &str, min: usize) -> Result<String, Invalid> {

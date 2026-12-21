@@ -8,6 +8,7 @@ use std::{
 
 use axum::http::StatusCode;
 use chrono::TimeDelta;
+use sqlx::PgConnection;
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
@@ -24,11 +25,15 @@ use crate::{
     recommendation_engine::{
         EvaluationError, SearchError,
         availability::Availability,
+        compatibility::evaluate_bundle,
         config::EngineConfig,
         eligibility::evaluate_venue,
         generate,
         requirements::{Ruleset, derive_requirements},
-        types::{EventSpec, ListingType, OfferSpec, RecommendationInput, VenueSpec},
+        types::{
+            BundleEvaluation, EventSpec, ListingType, OfferSelection, OfferSpec,
+            RecommendationInput, VenueSpec,
+        },
     },
     seller::{PublicVenue, recommendation_venues},
 };
@@ -185,7 +190,7 @@ impl RecommendationService {
             }
             let rules = repository::rules(db, &self.configured_rules).await?;
             let venues = repository::venues(db, event.city_id, body.venue_id).await?;
-            let offers = repository::offers(db, event.city_id).await?;
+            let offers = repository::offers(db, event.city_id, None).await?;
             Ok(Snapshot {
                 event,
                 venues,
@@ -264,7 +269,7 @@ impl RecommendationService {
             if events::lock_version(db, key).await? != event_version {
                 return Err(AppError::new(StatusCode::CONFLICT).with_code("VERSION_CONFLICT"));
             }
-            repository::verify_listings(db, used).await?;
+            repository::verify_listings(db, used, "VERSION_CONFLICT").await?;
             let created_at = now(context.clock.as_ref());
             let run = RunRead {
                 id: Uuid::new_v4(),
@@ -285,6 +290,27 @@ impl RecommendationService {
                 .finalize(db, now(context.clock.as_ref()), &run)
                 .await?;
             Ok(run)
+        })
+        .await
+    }
+
+    pub(crate) async fn evaluate_selection(
+        self: &Arc<Self>,
+        db: &mut PgConnection,
+        event: EventSpec,
+        venue: VenueSpec,
+        selections: Vec<OfferSelection>,
+        offers: BTreeMap<Uuid, OfferSpec>,
+    ) -> Result<BundleEvaluation, AppError> {
+        let rules = repository::rules(db, &self.configured_rules).await?;
+        self.compute(move |service, cancelled| {
+            let rules = rules.as_ref().unwrap_or(&service.configured_rules);
+            let requirements = derive_requirements(&event, rules).map_err(invalid_evaluation)?;
+            if cancelled() {
+                return Err(AppError::unavailable());
+            }
+            evaluate_bundle(&event, &venue, &requirements, &selections, &offers)
+                .map_err(invalid_evaluation)
         })
         .await
     }

@@ -230,7 +230,7 @@ fn invalid_body() -> AppError {
 }
 
 #[derive(Serialize)]
-pub(super) struct Read {
+pub(crate) struct Read {
     id: Uuid,
     created_at: String,
     updated_at: String,

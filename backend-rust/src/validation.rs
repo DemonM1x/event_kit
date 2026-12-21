@@ -138,6 +138,36 @@ pub(crate) fn text(value: &str, multiline: bool) -> Result<&str, Invalid> {
     Ok(value.trim())
 }
 
+pub(crate) fn person_name(value: &str) -> Result<String, Invalid> {
+    let value = text(value, false)?;
+    if !(2..=100).contains(&value.chars().count()) {
+        return Err(Invalid::Range);
+    }
+    Ok(value.into())
+}
+
+pub(crate) fn nullable_phone(value: &Value) -> Result<Option<String>, Invalid> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    phone(value.as_str().ok_or(Invalid::Value)?).map(Some)
+}
+
+pub(crate) fn phone(value: &str) -> Result<String, Invalid> {
+    let value = text(value, false)?;
+    if value.chars().count() > 32 {
+        return Err(Invalid::Range);
+    }
+    match value.as_bytes() {
+        [b'+', b'1'..=b'9', digits @ ..]
+            if (1..=14).contains(&digits.len()) && digits.iter().all(u8::is_ascii_digit) =>
+        {
+            Ok(value.into())
+        }
+        _ => Err(Invalid::Value),
+    }
+}
+
 pub(crate) fn parse_timestamp(value: &str) -> Result<DateTime<Utc>, Invalid> {
     // Match the reference's timestamp grammar before Chrono checks the date and offset.
     let (date_time, suffix) = value.split_at_checked(19).ok_or(Invalid::Value)?;

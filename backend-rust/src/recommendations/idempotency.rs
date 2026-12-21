@@ -2,7 +2,6 @@ use std::{sync::Arc, time::Duration};
 
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta, Utc};
-use serde::Serialize;
 use sha2::{Digest, Sha256};
 use sqlx::{FromRow, PgConnection, types::Json};
 use uuid::Uuid;
@@ -11,13 +10,13 @@ use crate::{
     db::{self, DbPool},
     error::AppError,
     events::{EventKey, service::now},
+    idempotency::{RESPONSE_TTL, fingerprint, in_progress},
     rate::Clock,
 };
 
 use super::dto::{GenerateRequest, RunRead};
 
 const OPERATION: &str = "generateRecommendations";
-const RESPONSE_TTL: TimeDelta = TimeDelta::hours(24);
 const LEASE_GRACE_SECONDS: u64 = 10;
 
 struct Identity {
@@ -28,31 +27,10 @@ struct Identity {
 
 impl Identity {
     fn new(event: EventKey, key: Uuid, body: GenerateRequest) -> Self {
-        #[derive(Serialize)]
-        struct Scope {
-            event_id: Uuid,
-        }
-        // The reference hashes sorted, compact JSON with the validated defaults included.
-        #[derive(Serialize)]
-        struct Canonical {
-            operation_id: &'static str,
-            payload: GenerateRequest,
-            scope: Scope,
-            user_id: Uuid,
-        }
-        let canonical = serde_json::to_vec(&Canonical {
-            operation_id: OPERATION,
-            payload: body,
-            scope: Scope {
-                event_id: event.event_id,
-            },
-            user_id: event.customer_id,
-        })
-        .expect("canonical request contains only JSON primitives");
         Self {
             user_id: event.customer_id,
             key,
-            fingerprint: hex::encode(Sha256::digest(canonical)),
+            fingerprint: fingerprint(OPERATION, event, body),
         }
     }
 
@@ -253,8 +231,4 @@ async fn release(pool: &DbPool, claim: &Claim) -> Result<(), AppError> {
         Ok(())
     })
     .await
-}
-
-fn in_progress() -> AppError {
-    AppError::new(StatusCode::CONFLICT).with_code("REQUEST_IN_PROGRESS")
 }
