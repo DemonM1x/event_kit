@@ -12,7 +12,7 @@ use crate::{
     recommendation_engine::types::CostLine,
 };
 
-use super::dto::{Create, Currency, Filters, ItemStatus, Read, Status};
+use super::dto::{Create, Currency, Decision, Filters, ItemStatus, Read, Status};
 
 const OPERATION: &str = "createInquiry";
 pub(super) const SNAPSHOT_VERSION: i32 = 1;
@@ -151,11 +151,12 @@ pub(super) struct Row {
     pub items: Vec<ItemRow>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, FromRow)]
 pub(super) struct ItemRow {
     pub id: Uuid,
     pub company_id: Uuid,
     pub status: ItemStatus,
+    #[sqlx(json)]
     pub lines_snapshot: StoredLines,
     pub response_message: Option<String>,
     pub version: i64,
@@ -189,7 +190,7 @@ const PROJECTION: &str = "SELECT jsonb_build_object(
 pub(super) async fn list(
     db: &mut PgConnection,
     customer_id: Uuid,
-    filters: &Filters,
+    filters: &Filters<Status>,
 ) -> Result<(Vec<Row>, i64), AppError> {
     let status = filters.status.map(Status::as_str);
     let total = sqlx::query_scalar(
@@ -225,6 +226,232 @@ pub(super) async fn get(
         .await?
         .map(|Json(row)| row)
         .ok_or_else(not_found)
+}
+
+#[derive(FromRow)]
+pub(super) struct SellerRow {
+    #[sqlx(flatten)]
+    pub item: ItemRow,
+    pub inquiry_id: Uuid,
+    #[sqlx(json)]
+    pub event_snapshot: StoredEventSummary,
+    pub contact_name: String,
+    pub contact_email: String,
+    pub contact_phone: Option<String>,
+    pub message: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct StoredEventSummary {
+    #[serde(default = "snapshot_version")]
+    pub schema_version: i32,
+    pub title: String,
+    pub city_id: Uuid,
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: DateTime<Utc>,
+    pub guests_count: i32,
+}
+
+const SELLER_PROJECTION: &str = "SELECT p.id, p.company_id, p.status::text AS status,
+    p.lines_snapshot, p.response_message, p.version, p.updated_at, p.inquiry_id,
+    i.event_snapshot, i.contact_name, i.contact_email, i.contact_phone, i.message
+    FROM inquiry_items p JOIN inquiries i ON i.id = p.inquiry_id
+    WHERE p.company_id = $1";
+
+pub(super) async fn list_seller(
+    db: &mut PgConnection,
+    company_id: Uuid,
+    filters: &Filters<ItemStatus>,
+) -> Result<(Vec<SellerRow>, i64), AppError> {
+    let status = filters.status.map(ItemStatus::as_str);
+    let total = sqlx::query_scalar(
+        "SELECT count(*) FROM inquiry_items WHERE company_id = $1
+         AND ($2::text IS NULL OR status = $2)",
+    )
+    .bind(company_id)
+    .bind(status)
+    .fetch_one(&mut *db)
+    .await?;
+    let rows = sqlx::query_as(&format!(
+        "{SELLER_PROJECTION} AND ($2::text IS NULL OR p.status = $2)
+         ORDER BY p.created_at DESC, p.id LIMIT $3 OFFSET $4",
+    ))
+    .bind(company_id)
+    .bind(status)
+    .bind(filters.pagination.limit)
+    .bind(filters.pagination.offset)
+    .fetch_all(db)
+    .await?;
+    Ok((rows, total))
+}
+
+pub(super) async fn get_seller(
+    db: &mut PgConnection,
+    company_id: Uuid,
+    item_id: Uuid,
+) -> Result<SellerRow, AppError> {
+    sqlx::query_as(&format!("{SELLER_PROJECTION} AND p.id = $2"))
+        .bind(company_id)
+        .bind(item_id)
+        .fetch_optional(db)
+        .await?
+        .ok_or_else(not_found)
+}
+
+pub(super) enum Scope {
+    Customer {
+        customer_id: Uuid,
+        inquiry_id: Uuid,
+    },
+    Seller {
+        company_id: Uuid,
+        item_id: Uuid,
+    },
+}
+
+#[derive(FromRow)]
+pub(super) struct LockedInquiry {
+    pub id: Uuid,
+    pub version: i64,
+}
+
+pub(super) async fn lock_parent(
+    db: &mut PgConnection,
+    scope: Scope,
+) -> Result<LockedInquiry, AppError> {
+    let (predicate, owner, id) = match scope {
+        Scope::Customer {
+            customer_id,
+            inquiry_id,
+        } => ("i.customer_id = $1 AND i.id = $2", customer_id, inquiry_id),
+        Scope::Seller {
+            company_id,
+            item_id,
+        } => (
+            "EXISTS (SELECT 1 FROM inquiry_items p
+             WHERE p.inquiry_id = i.id AND p.company_id = $1 AND p.id = $2)",
+            company_id,
+            item_id,
+        ),
+    };
+    // Take the event lock even for history, which remains addressable after soft deletion.
+    sqlx::query_scalar::<_, Uuid>(&format!(
+        "SELECT e.id FROM events e
+         WHERE e.id = (SELECT i.event_id FROM inquiries i WHERE {predicate}) FOR UPDATE",
+    ))
+    .bind(owner)
+    .bind(id)
+    .fetch_optional(&mut *db)
+    .await?
+    .ok_or_else(not_found)?;
+    sqlx::query_as(&format!(
+        "SELECT i.id, i.version FROM inquiries i WHERE {predicate} FOR UPDATE",
+    ))
+    .bind(owner)
+    .bind(id)
+    .fetch_optional(db)
+    .await?
+    .ok_or_else(not_found)
+}
+
+#[derive(FromRow)]
+pub(super) struct LockedItem {
+    pub id: Uuid,
+    pub company_id: Uuid,
+    pub status: ItemStatus,
+    pub version: i64,
+}
+
+pub(super) async fn lock_items(
+    db: &mut PgConnection,
+    inquiry_id: Uuid,
+) -> Result<Vec<LockedItem>, AppError> {
+    Ok(sqlx::query_as(
+        "SELECT id, company_id, status::text AS status, version FROM inquiry_items
+         WHERE inquiry_id = $1 ORDER BY company_id FOR UPDATE",
+    )
+    .bind(inquiry_id)
+    .fetch_all(db)
+    .await?)
+}
+
+pub(super) async fn decide(
+    db: &mut PgConnection,
+    item: &LockedItem,
+    body: &Decision,
+    now: DateTime<Utc>,
+) -> Result<(), AppError> {
+    let writes = sqlx::query(
+        "UPDATE inquiry_items
+         SET status = $4, response_message = $5, updated_at = $6, version = version + 1,
+             accepted_at = CASE WHEN $4 = 'accepted' THEN $6 ELSE NULL END
+         WHERE id = $1 AND company_id = $2 AND version = $3 AND status = 'pending'",
+    )
+    .bind(item.id)
+    .bind(item.company_id)
+    .bind(item.version)
+    .bind(body.status.as_str())
+    .bind(body.response_message.as_deref())
+    .bind(now)
+    .execute(db)
+    .await?;
+    check_write(writes.rows_affected(), 1)
+}
+
+pub(super) async fn cancel_pending(
+    db: &mut PgConnection,
+    inquiry_id: Uuid,
+    pending_count: usize,
+    now: DateTime<Utc>,
+) -> Result<(), AppError> {
+    let writes = sqlx::query(
+        "UPDATE inquiry_items SET status = 'cancelled', updated_at = $2, version = version + 1
+         WHERE inquiry_id = $1 AND status = 'pending'",
+    )
+    .bind(inquiry_id)
+    .bind(now)
+    .execute(db)
+    .await?;
+    check_write(writes.rows_affected(), pending_count as u64)
+}
+
+pub(super) async fn update_status(
+    db: &mut PgConnection,
+    inquiry: LockedInquiry,
+    status: Status,
+    now: DateTime<Utc>,
+) -> Result<(), AppError> {
+    let writes = sqlx::query(
+        "UPDATE inquiries SET status = $3, updated_at = $4, version = version + 1
+         WHERE id = $1 AND version = $2",
+    )
+    .bind(inquiry.id)
+    .bind(inquiry.version)
+    .bind(status.as_str())
+    .bind(now)
+    .execute(db)
+    .await?;
+    check_write(writes.rows_affected(), 1)
+}
+
+pub(crate) async fn has_active_event_items(
+    db: &mut PgConnection,
+    event_id: Uuid,
+) -> Result<bool, AppError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM inquiries i JOIN inquiry_items p ON p.inquiry_id = i.id
+         WHERE i.event_id = $1 AND p.status IN ('pending', 'accepted'))",
+    )
+    .bind(event_id)
+    .fetch_one(db)
+    .await?)
+}
+
+fn check_write(actual: u64, expected: u64) -> Result<(), AppError> {
+    if actual != expected {
+        return Err(AppError::new(StatusCode::CONFLICT).with_code("VERSION_CONFLICT"));
+    }
+    Ok(())
 }
 
 pub(super) struct Idempotency {

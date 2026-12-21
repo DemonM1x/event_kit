@@ -36,6 +36,7 @@ pub(crate) fn routes() -> Router<AppState> {
             "/api/v1/events/{event_id}",
             get(read)
                 .patch(update)
+                .delete(delete)
                 .head(method_not_allowed_with_get)
                 .fallback(method_not_allowed_with_get),
         )
@@ -122,4 +123,21 @@ async fn update(
     )
     .await?;
     Ok(Json(event))
+}
+
+async fn delete(
+    State(state): State<AppState>,
+    Customer(customer_id): Customer,
+    EventId(event_id): EventId,
+) -> Result<StatusCode, AppError> {
+    service::delete(
+        &state.pool,
+        state.clock.as_ref(),
+        EventKey {
+            customer_id,
+            event_id,
+        },
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }

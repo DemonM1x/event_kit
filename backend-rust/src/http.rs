@@ -208,6 +208,11 @@ async fn request_layer(
         (&Method::POST, "/api/v1/events/{event_id}/inquiries") => Some("createInquiry"),
         (&Method::GET, "/api/v1/inquiries") => Some("listInquiries"),
         (&Method::GET, "/api/v1/inquiries/{inquiry_id}") => Some("getInquiry"),
+        (&Method::POST, "/api/v1/inquiries/{inquiry_id}/cancel") => Some("cancelInquiry"),
+        (&Method::GET, "/api/v1/seller/inquiries") => Some("listSellerInquiries"),
+        (&Method::GET, "/api/v1/seller/inquiries/{item_id}") => Some("getSellerInquiry"),
+        (&Method::POST, "/api/v1/seller/inquiries/{item_id}/decision") => Some("decideInquiry"),
+        (&Method::DELETE, "/api/v1/events/{event_id}") => Some("deleteEvent"),
         _ => None,
     };
     let get_only = matches!(

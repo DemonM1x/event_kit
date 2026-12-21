@@ -173,6 +173,26 @@ pub(super) async fn replace_requirements(
     upsert_requirements(db, id, items).await
 }
 
+pub(super) async fn soft_delete(
+    db: &mut PgConnection,
+    key: EventKey,
+    now: DateTime<Utc>,
+) -> Result<(), AppError> {
+    let updated = sqlx::query(
+        "UPDATE events SET deleted_at = $3, updated_at = $3, version = version + 1
+         WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL",
+    )
+    .bind(key.event_id)
+    .bind(key.customer_id)
+    .bind(now)
+    .execute(db)
+    .await?;
+    if updated.rows_affected() != 1 {
+        return Err(not_found());
+    }
+    Ok(())
+}
+
 async fn upsert_requirements(
     db: &mut PgConnection,
     id: Uuid,

@@ -7,6 +7,7 @@ use crate::{
     config::EventConfig,
     db::{self, DbPool},
     error::{AppError, ErrorDetail},
+    inquiries::has_active_event_items,
     pagination::{Page, Pagination},
     rate::Clock,
 };
@@ -99,6 +100,17 @@ async fn require_city(db: &mut PgConnection, city_id: Uuid) -> Result<(), AppErr
         code: "INVALID_VALUE",
         message: "Выберите доступный город".into(),
     }]))
+}
+
+pub(super) async fn delete(pool: &DbPool, clock: &dyn Clock, key: EventKey) -> Result<(), AppError> {
+    db::unit_of_work(pool, async |db| {
+        repository::lock_version(db, key).await?;
+        if has_active_event_items(db, key.event_id).await? {
+            return Err(AppError::new(StatusCode::CONFLICT));
+        }
+        repository::soft_delete(db, key, now(clock)).await
+    })
+    .await
 }
 
 pub(crate) fn now(clock: &dyn Clock) -> DateTime<Utc> {

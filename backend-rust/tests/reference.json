@@ -12,8 +12,9 @@
     "listVenueAvailability", "createVenueAvailability", "deleteVenueAvailability",
     "listOfferAvailability", "createOfferAvailability", "deleteOfferAvailability",
     "listVenues", "getVenue", "listOffers", "getOffer", "listFavorites", "addFavorite", "removeFavorite",
-    "createEvent", "listEvents", "getEvent", "updateEvent",
+    "createEvent", "listEvents", "getEvent", "updateEvent", "deleteEvent",
     "listVenueCandidates", "generateRecommendations", "listRecommendationRuns", "getRecommendationRun",
-    "createInquiry", "listInquiries", "getInquiry"
+    "createInquiry", "listInquiries", "getInquiry", "cancelInquiry",
+    "listSellerInquiries", "getSellerInquiry", "decideInquiry"
   ]
 }

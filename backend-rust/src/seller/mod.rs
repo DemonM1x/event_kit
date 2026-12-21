@@ -6,6 +6,7 @@ mod repository;
 mod service;
 
 pub(crate) use listings::catalog::{PublicVenue, recommendation_venues};
+pub(crate) use service::require_company_id;
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;

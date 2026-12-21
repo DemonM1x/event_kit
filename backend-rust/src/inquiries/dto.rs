@@ -86,7 +86,7 @@ impl Status {
         }
     }
 
-    fn parse(value: &str) -> Result<Self, Invalid> {
+    pub fn parse(value: &str) -> Result<Self, Invalid> {
         match value {
             "pending" => Ok(Self::Pending),
             "partial" => Ok(Self::Partial),
@@ -98,13 +98,67 @@ impl Status {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
 pub(super) enum ItemStatus {
     Pending,
     Accepted,
     Rejected,
     Cancelled,
+}
+
+impl ItemStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Accepted => "accepted",
+            Self::Rejected => "rejected",
+            Self::Cancelled => "cancelled",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, Invalid> {
+        match value {
+            "pending" => Ok(Self::Pending),
+            "accepted" => Ok(Self::Accepted),
+            "rejected" => Ok(Self::Rejected),
+            "cancelled" => Ok(Self::Cancelled),
+            _ => Err(Invalid::Value),
+        }
+    }
+}
+
+pub(super) struct Decision {
+    pub status: ItemStatus,
+    pub response_message: Option<String>,
+}
+
+impl Decision {
+    pub fn parse(body: &Value) -> Result<Self, AppError> {
+        let mut fields = BodyFields::new(body)?;
+        let status = fields.read("status", |value| match value {
+            "accepted" => Ok(ItemStatus::Accepted),
+            "rejected" => Ok(ItemStatus::Rejected),
+            _ => Err(Invalid::Value),
+        });
+        let response_message = fields
+            .optional("response_message", |value| {
+                if value.is_null() {
+                    Ok(None)
+                } else {
+                    message(value).map(Some)
+                }
+            })
+            .flatten();
+        fields.finish(
+            &["status", "response_message"],
+            status.map(|status| Self {
+                status,
+                response_message,
+            }),
+        )
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -113,16 +167,19 @@ pub(super) enum Currency {
     Rub,
 }
 
-pub(super) struct Filters {
+pub(super) struct Filters<S> {
     pub pagination: Pagination,
-    pub status: Option<Status>,
+    pub status: Option<S>,
 }
 
-impl Filters {
-    pub fn parse(query: Option<&str>) -> Result<Self, AppError> {
+impl<S> Filters<S> {
+    pub fn parse(
+        query: Option<&str>,
+        status: impl FnOnce(&str) -> Result<S, Invalid>,
+    ) -> Result<Self, AppError> {
         let mut query = QueryFields::new(query);
         let pagination = query.pagination();
-        let status = query.read("status", Status::parse);
+        let status = query.read("status", status);
         query.finish(Self { pagination, status })
     }
 }
@@ -150,4 +207,25 @@ pub(super) struct ItemRead {
     pub response_message: Option<String>,
     pub version: i64,
     pub updated_at: String,
+}
+
+#[derive(Serialize)]
+pub(super) struct SellerRead {
+    #[serde(flatten)]
+    pub item: ItemRead,
+    pub inquiry_id: Uuid,
+    pub event_summary: EventSummary,
+    pub contact_name: String,
+    pub contact_email: String,
+    pub contact_phone: Option<String>,
+    pub message: String,
+}
+
+#[derive(Serialize)]
+pub(super) struct EventSummary {
+    pub title: String,
+    pub city_id: Uuid,
+    pub starts_at: String,
+    pub ends_at: String,
+    pub guests_count: i32,
 }

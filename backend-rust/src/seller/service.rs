@@ -21,6 +21,12 @@ pub(super) fn version_conflict() -> AppError {
     AppError::new(StatusCode::CONFLICT).with_code("VERSION_CONFLICT")
 }
 
+pub(crate) async fn require_company_id(db: &mut PgConnection, owner: Uuid) -> Result<Uuid, AppError> {
+    repo::find_company_id(db, owner)
+        .await?
+        .ok_or_else(company_required)
+}
+
 pub(super) fn company_endpoint_error(error: AppError) -> AppError {
     if error.code == COMPANY_REQUIRED {
         return AppError::new(StatusCode::NOT_FOUND);

@@ -21,6 +21,7 @@ database = auth_http.database
 pytestmark = pytest.mark.asyncio
 
 INQUIRIES = "/api/v1/inquiries"
+SELLER_INQUIRIES = "/api/v1/seller/inquiries"
 
 
 def inquiry_path(event):
@@ -44,10 +45,15 @@ async def generate(client, customer, event, venue):
 
 
 @pytest_asyncio.fixture
-async def submission(database):
+async def venue_seller():
+    seller, _ = await account()
+    return seller
+
+
+@pytest_asyncio.fixture
+async def submission(database, venue_seller):
     customer, customer_id = await account("customer")
     seller, _ = await account()
-    venue_seller, _ = await account()
     async with browser() as client:
         event, city_id = await conference(client, customer, database)
         company, _, offers = await golden_catalog(
@@ -139,6 +145,7 @@ async def test_e06_split_replay_and_customer_history(database, submission):
         grouped[line["company_id"]].append(line)
     assert {item["company_id"]: item["lines"] for item in inquiry["items"]} == grouped
     assert await counts(database, customer_id) == (1, 2, 1)
+
     assert (
         check(await client.post(path, headers=headers, json=payload), 201).json()
         == inquiry
@@ -315,3 +322,330 @@ async def test_finalize_failure_rolls_back_inquiry_parts_and_key(database, submi
         )
     check(await client.post(path, headers=headers, json=body), 201)
     assert await counts(database, customer_id) == (1, 2, 1)
+
+
+@pytest_asyncio.fixture
+async def pending(submission):
+    client, customer, _, seller, event, venue, _, _, (body, _) = submission
+    replay_headers = idempotent(customer)
+    inquiry = check(
+        await client.post(inquiry_path(event), headers=replay_headers, json=body), 201
+    ).json()
+    own, other = sorted(
+        inquiry["items"],
+        key=lambda item: any(
+            line["listing_id"] == venue["id"] for line in item["lines"]
+        ),
+    )
+    return client, customer, seller, event, inquiry, own, other, replay_headers, body
+
+
+def detail_path(inquiry):
+    return f"{INQUIRIES}/{inquiry['id']}"
+
+
+def seller_path(item):
+    return f"{SELLER_INQUIRIES}/{item['id']}"
+
+
+async def decide(client, seller, item, status, version=1, **fields):
+    return await client.post(
+        seller_path(item) + "/decision",
+        headers=versioned(seller, version),
+        json={"status": status, **fields},
+    )
+
+
+async def cancel(client, customer, inquiry, version=1):
+    return await client.post(
+        detail_path(inquiry) + "/cancel", headers=versioned(customer, version)
+    )
+
+
+async def test_e11_seller_scope_and_customer_ownership(pending, venue_seller):
+    client, customer, seller, event, inquiry, own, other, _, body = pending
+    stranger, _ = await account("customer")
+    without_company, _ = await account()
+    check(await client.get(SELLER_INQUIRIES), 401, "UNAUTHENTICATED")
+    check(await client.get(SELLER_INQUIRIES, headers=customer), 403, "FORBIDDEN")
+    check(
+        await client.get(SELLER_INQUIRIES, headers=without_company),
+        409,
+        "COMPANY_REQUIRED",
+    )
+    check(await client.get(seller_path(other), headers=seller), 404, "NOT_FOUND")
+    check(await client.get(seller_path(own), headers=venue_seller), 404, "NOT_FOUND")
+    check(await decide(client, seller, other, "accepted"), 404, "NOT_FOUND")
+    check(await decide(client, customer, own, "accepted"), 403, "FORBIDDEN")
+    check(await cancel(client, seller, inquiry), 403, "FORBIDDEN")
+    check(await cancel(client, stranger, inquiry), 404, "NOT_FOUND")
+    path = f"/api/v1/events/{event['id']}"
+    check(await client.delete(path, headers=stranger), 404, "NOT_FOUND")
+    check(await client.delete(path, headers=seller), 403, "FORBIDDEN")
+    updated = check(
+        await client.patch(
+            path, headers=versioned(customer), json={"title": "Поздняя правка"}
+        ),
+        200,
+    ).json()
+    assert updated["title"] != event["title"]
+    response = check(await client.get(seller_path(own), headers=seller), 200)
+    expected = own | {
+        "inquiry_id": inquiry["id"],
+        "event_summary": {
+            key: event[key]
+            for key in ("title", "city_id", "starts_at", "ends_at", "guests_count")
+        },
+        "contact_name": body["contact_name"],
+        "contact_email": body["contact_email"],
+        "contact_phone": body.get("contact_phone"),
+        "message": body.get("message", ""),
+    }
+    assert response.headers["ETag"] == '"1"'
+    assert response.json() == expected
+    page = check(
+        await client.get(SELLER_INQUIRIES + "?status=pending&limit=1", headers=seller),
+        200,
+    ).json()
+    assert page == {"items": [expected], "total": 1, "limit": 1, "offset": 0}
+    for query, total in (("status=pending&offset=1", 1), ("status=rejected", 0)):
+        page = check(
+            await client.get(f"{SELLER_INQUIRIES}?{query}", headers=seller), 200
+        ).json()
+        assert page["items"] == [] and page["total"] == total
+    validation(
+        await client.get(SELLER_INQUIRIES + "?status=partial", headers=seller),
+        "query.status",
+        "INVALID_VALUE",
+    )
+
+
+@pytest.mark.parametrize("final", ["accepted", "rejected", "cancelled"])
+async def test_e07_transitions_versions_and_original_replay(
+    database, pending, venue_seller, final
+):
+    client, customer, seller, event, inquiry, own, other, replay_headers, body = pending
+    path = f"/api/v1/events/{event['id']}"
+    check(await client.delete(path, headers=customer), 409, "CONFLICT")
+    check(
+        await client.post(detail_path(inquiry) + "/cancel", headers=customer),
+        428,
+        "PRECONDITION_REQUIRED",
+    )
+    check(
+        await client.post(
+            seller_path(own) + "/decision", headers=seller, json={"status": "accepted"}
+        ),
+        428,
+        "PRECONDITION_REQUIRED",
+    )
+    validation(
+        await decide(client, seller, own, "cancelled"), "body.status", "INVALID_VALUE"
+    )
+    validation(
+        await decide(client, seller, own, "accepted", response_message="a" * 1001),
+        "body.response_message",
+        "OUT_OF_RANGE",
+    )
+    check(await decide(client, seller, own, "accepted", 2), 409, "VERSION_CONFLICT")
+
+    decision = "accepted" if final == "accepted" else "rejected"
+    first = check(
+        await decide(
+            client, seller, own, decision, response_message="  Ответ поставщика  "
+        ),
+        200,
+    ).json()
+    assert (first["status"], first["version"], first["response_message"]) == (
+        decision,
+        2,
+        "Ответ поставщика",
+    )
+    partial = check(
+        await client.get(detail_path(inquiry), headers=customer), 200
+    ).json()
+    assert (partial["status"], partial["version"]) == ("partial", 2)
+    assert first["updated_at"] == partial["updated_at"]
+    check(await decide(client, seller, own, "accepted", 2), 409, "INVALID_TRANSITION")
+    check(await cancel(client, customer, inquiry), 409, "VERSION_CONFLICT")
+    if final == "cancelled":
+        check(await cancel(client, customer, inquiry, 2), 200)
+    else:
+        if final == "accepted":
+            check(await cancel(client, customer, inquiry, 2), 409, "INVALID_TRANSITION")
+        check(
+            await decide(client, venue_seller, other, final, response_message=None), 200
+        )
+
+    response = check(await client.get(detail_path(inquiry), headers=customer), 200)
+    current = response.json()
+    assert response.headers["ETag"] == '"3"'
+    assert current["status"] == final and current["version"] == 3
+    items = {item["id"]: item for item in current["items"]}
+    assert items[own["id"]]["status"] == decision
+    assert items[other["id"]]["status"] == final
+    assert all(item["version"] == 2 for item in items.values())
+    check(await cancel(client, customer, inquiry, 3), 409, "INVALID_TRANSITION")
+    if final == "accepted":
+        check(await client.delete(path, headers=customer), 409, "CONFLICT")
+        check(
+            await client.post(
+                inquiry_path(event), headers=idempotent(customer), json=body
+            ),
+            409,
+            "CONFLICT",
+        )
+    else:
+        deleted = check(await client.delete(path, headers=customer), 204)
+        assert deleted.content == b""
+        check(await client.get(path, headers=customer), 404, "NOT_FOUND")
+        check(await client.delete(path, headers=customer), 404, "NOT_FOUND")
+        check(
+            await client.post(
+                inquiry_path(event), headers=idempotent(customer), json=body
+            ),
+            404,
+            "NOT_FOUND",
+        )
+        assert (
+            check(await client.get(detail_path(inquiry), headers=customer), 200).json()
+            == current
+        )
+        assert (
+            check(await client.get(seller_path(own), headers=seller), 200).json()
+            == first
+        )
+        stored = await database.fetchrow(
+            "SELECT deleted_at, updated_at, version FROM events WHERE id = $1",
+            UUID(event["id"]),
+        )
+        assert (
+            stored["deleted_at"] == stored["updated_at"]
+            and stored["deleted_at"] is not None
+        )
+        assert stored["version"] == 2
+    stamps = await database.fetch(
+        "SELECT status, accepted_at, updated_at FROM inquiry_items WHERE inquiry_id = $1",
+        UUID(inquiry["id"]),
+    )
+    for item in stamps:
+        expected = item["updated_at"] if item["status"] == "accepted" else None
+        assert item["accepted_at"] == expected
+    replay = check(
+        await client.post(inquiry_path(event), headers=replay_headers, json=body), 201
+    )
+    assert replay.json() == inquiry
+
+
+@pytest.mark.parametrize("competitor", ["cancel", "same_item", "different_item"])
+async def test_concurrent_lifecycle_updates(pending, venue_seller, competitor):
+    client, customer, seller, _, inquiry, own, other, _, _ = pending
+    if competitor == "cancel":
+        other_write = cancel(client, customer, inquiry)
+    elif competitor == "same_item":
+        other_write = decide(client, seller, own, "rejected")
+    else:
+        other_write = decide(client, venue_seller, other, "accepted")
+    decided, competing = await asyncio.gather(
+        decide(client, seller, own, "accepted"), other_write
+    )
+    current = check(
+        await client.get(detail_path(inquiry), headers=customer), 200
+    ).json()
+    if competitor == "different_item":
+        check(decided, 200)
+        check(competing, 200)
+        assert (current["status"], current["version"]) == ("accepted", 3)
+        assert all(item["version"] == 2 for item in current["items"])
+    else:
+        winner, loser = sorted(
+            (decided, competing), key=lambda response: response.status_code
+        )
+        check(winner, 200)
+        check(loser, 409, "VERSION_CONFLICT")
+        cancelled = competitor == "cancel" and competing is winner
+        assert (current["status"], current["version"]) == (
+            "cancelled" if cancelled else "partial",
+            2,
+        )
+
+
+async def test_concurrent_submission_and_event_delete(database, submission):
+    client, customer, customer_id, _, event, _, _, _, (body, _) = submission
+    path = f"/api/v1/events/{event['id']}"
+    created, deleted = await asyncio.gather(
+        client.post(inquiry_path(event), headers=idempotent(customer), json=body),
+        client.delete(path, headers=customer),
+    )
+    if created.status_code == 201:
+        check(created, 201)
+        check(deleted, 409, "CONFLICT")
+        assert await counts(database, customer_id) == (1, 2, 1)
+    else:
+        check(created, 404, "NOT_FOUND")
+        assert check(deleted, 204).content == b""
+        assert await counts(database, customer_id) == (0, 0, 0)
+
+
+async def test_concurrent_last_rejection_and_event_delete(pending, venue_seller):
+    client, customer, seller, event, inquiry, own, other, _, _ = pending
+    check(await decide(client, seller, own, "rejected"), 200)
+    path = f"/api/v1/events/{event['id']}"
+    decided, deleted = await asyncio.gather(
+        decide(client, venue_seller, other, "rejected"),
+        client.delete(path, headers=customer),
+    )
+    check(decided, 200)
+    if deleted.status_code == 409:
+        check(deleted, 409, "CONFLICT")
+        deleted = await client.delete(path, headers=customer)
+    assert check(deleted, 204).content == b""
+    current = check(
+        await client.get(detail_path(inquiry), headers=customer), 200
+    ).json()
+    assert (current["status"], current["version"]) == ("rejected", 3)
+
+
+@pytest.mark.parametrize("operation", ["decision", "cancel"])
+async def test_lifecycle_write_failure_rolls_back(database, pending, operation):
+    client, customer, seller, _, inquiry, own, _, _, _ = pending
+    name = f"p12_failure_{uuid4().hex}"
+    inquiry_id = UUID(inquiry["id"])
+    await database.execute(f"""
+        CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            RAISE EXCEPTION 'synthetic P12 persistence failure';
+        END
+        $$;
+        CREATE CONSTRAINT TRIGGER {name} AFTER UPDATE ON inquiries
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.id = '{inquiry_id}')
+        EXECUTE FUNCTION {name}();
+    """)
+    try:
+        response = await (
+            decide(client, seller, own, "accepted")
+            if operation == "decision"
+            else cancel(client, customer, inquiry)
+        )
+        check(response, 500, "INTERNAL_ERROR")
+        assert (
+            check(await client.get(detail_path(inquiry), headers=customer), 200).json()
+            == inquiry
+        )
+        assert (
+            await database.fetchval(
+                "SELECT count(accepted_at) FROM inquiry_items WHERE inquiry_id = $1",
+                inquiry_id,
+            )
+            == 0
+        )
+    finally:
+        await database.execute(
+            f"DROP TRIGGER {name} ON inquiries; DROP FUNCTION {name}();"
+        )
+    if operation == "cancel":
+        cancelled = check(await cancel(client, customer, inquiry), 200).json()
+        assert (cancelled["status"], cancelled["version"]) == ("cancelled", 2)
+        assert {(item["status"], item["version"]) for item in cancelled["items"]} == {
+            ("cancelled", 2)
+        }

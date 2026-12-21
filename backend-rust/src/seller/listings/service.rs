@@ -20,14 +20,7 @@ use super::{
     repository::{self as repo, Key, Revision, Row, Stored},
 };
 
-pub(super) async fn require_company_id(
-    db: &mut PgConnection,
-    owner: Uuid,
-) -> Result<Uuid, AppError> {
-    companies::find_company_id(db, owner)
-        .await?
-        .ok_or_else(company_required)
-}
+pub(super) use super::super::service::require_company_id;
 
 pub(super) async fn check_company(pool: &DbPool, owner: Uuid) -> Result<(), AppError> {
     db::unit_of_work(pool, async |db| require_company_id(db, owner).await)

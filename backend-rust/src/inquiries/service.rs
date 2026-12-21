@@ -26,8 +26,11 @@ use crate::{
 };
 
 use super::{
-    dto::{Create, Currency, Filters, ItemRead, ItemStatus, Read, Status},
-    repository::{self, Idempotency, Row, SNAPSHOT_VERSION, Source},
+    dto::{
+        Create, Currency, Decision, EventSummary, Filters, ItemRead, ItemStatus, Read, SellerRead,
+        Status,
+    },
+    repository::{self, Idempotency, ItemRow, Row, SNAPSHOT_VERSION, Scope, SellerRow, Source},
 };
 
 const STALE: &str = "STALE_RECOMMENDATION";
@@ -218,7 +221,7 @@ fn build_inquiry(event: EventKey, bundle: BundleRead, created_at: DateTime<Utc>)
 pub(super) async fn list(
     pool: &DbPool,
     customer_id: Uuid,
-    filters: Filters,
+    filters: Filters<Status>,
 ) -> Result<Page<Read>, AppError> {
     db::unit_of_work(pool, async |db| {
         catalog::begin_snapshot(db).await?;
@@ -240,26 +243,187 @@ pub(super) async fn get(
     .await
 }
 
+pub(super) async fn list_seller(
+    pool: &DbPool,
+    company_id: Uuid,
+    filters: Filters<ItemStatus>,
+) -> Result<Page<SellerRead>, AppError> {
+    db::unit_of_work(pool, async |db| {
+        catalog::begin_snapshot(db).await?;
+        let (rows, total) = repository::list_seller(db, company_id, &filters).await?;
+        let items = rows
+            .into_iter()
+            .map(seller_read)
+            .collect::<Result<_, _>>()?;
+        Ok(Page::new(items, total, filters.pagination))
+    })
+    .await
+}
+
+pub(super) async fn get_seller(
+    pool: &DbPool,
+    company_id: Uuid,
+    item_id: Uuid,
+) -> Result<SellerRead, AppError> {
+    db::unit_of_work(pool, async |db| {
+        seller_read(repository::get_seller(db, company_id, item_id).await?)
+    })
+    .await
+}
+
+pub(super) async fn decide(
+    pool: &DbPool,
+    clock: &dyn Clock,
+    company_id: Uuid,
+    item_id: Uuid,
+    version: i64,
+    body: Decision,
+) -> Result<SellerRead, AppError> {
+    db::unit_of_work(pool, async |db| {
+        let inquiry = repository::lock_parent(
+            db,
+            Scope::Seller {
+                company_id,
+                item_id,
+            },
+        )
+        .await?;
+        let mut items = repository::lock_items(db, inquiry.id).await?;
+        let item = items
+            .iter_mut()
+            .find(|item| item.id == item_id && item.company_id == company_id)
+            .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND))?;
+        check_version(item.version, version)?;
+        if item.status != ItemStatus::Pending {
+            return Err(invalid_transition());
+        }
+
+        let now = now(clock);
+        repository::decide(db, item, &body, now).await?;
+        item.status = body.status;
+        let status = aggregate_status(items.iter().map(|item| item.status));
+        repository::update_status(db, inquiry, status, now).await?;
+        seller_read(repository::get_seller(db, company_id, item_id).await?)
+    })
+    .await
+}
+
+pub(super) async fn cancel(
+    pool: &DbPool,
+    clock: &dyn Clock,
+    customer_id: Uuid,
+    inquiry_id: Uuid,
+    version: i64,
+) -> Result<Read, AppError> {
+    db::unit_of_work(pool, async |db| {
+        let inquiry = repository::lock_parent(
+            db,
+            Scope::Customer {
+                customer_id,
+                inquiry_id,
+            },
+        )
+        .await?;
+        check_version(inquiry.version, version)?;
+        let items = repository::lock_items(db, inquiry.id).await?;
+        let pending_count = items
+            .iter()
+            .filter(|item| item.status == ItemStatus::Pending)
+            .count();
+        if pending_count == 0 || items.iter().any(|item| item.status == ItemStatus::Accepted) {
+            return Err(invalid_transition());
+        }
+
+        let now = now(clock);
+        repository::cancel_pending(db, inquiry.id, pending_count, now).await?;
+        repository::update_status(db, inquiry, Status::Cancelled, now).await?;
+        read(repository::get(db, customer_id, inquiry_id).await?)
+    })
+    .await
+}
+
+fn aggregate_status(mut statuses: impl Iterator<Item = ItemStatus>) -> Status {
+    let Some(first) = statuses.next() else {
+        return Status::Partial;
+    };
+    let terminal_without_acceptance =
+        |status| matches!(status, ItemStatus::Rejected | ItemStatus::Cancelled);
+    let mut uniform = true;
+    let mut cancelled_or_rejected = terminal_without_acceptance(first);
+    for status in statuses {
+        uniform &= status == first;
+        cancelled_or_rejected &= terminal_without_acceptance(status);
+    }
+    if uniform {
+        return match first {
+            ItemStatus::Pending => Status::Pending,
+            ItemStatus::Accepted => Status::Accepted,
+            ItemStatus::Rejected => Status::Rejected,
+            ItemStatus::Cancelled => Status::Cancelled,
+        };
+    }
+    if cancelled_or_rejected {
+        Status::Cancelled
+    } else {
+        Status::Partial
+    }
+}
+
+fn check_version(actual: i64, expected: i64) -> Result<(), AppError> {
+    if actual != expected {
+        return Err(AppError::new(StatusCode::CONFLICT).with_code("VERSION_CONFLICT"));
+    }
+    Ok(())
+}
+
+fn invalid_transition() -> AppError {
+    AppError::new(StatusCode::CONFLICT).with_code("INVALID_TRANSITION")
+}
+
+fn item_read(item: ItemRow) -> Result<ItemRead, AppError> {
+    let snapshot = item.lines_snapshot;
+    if snapshot.schema_version != SNAPSHOT_VERSION || snapshot.lines.is_empty() {
+        return Err(AppError::new(StatusCode::INTERNAL_SERVER_ERROR));
+    }
+    Ok(ItemRead {
+        id: item.id,
+        company_id: item.company_id,
+        status: item.status,
+        lines: snapshot.lines,
+        response_message: item.response_message,
+        version: item.version,
+        updated_at: timestamp(item.updated_at),
+    })
+}
+
+fn seller_read(row: SellerRow) -> Result<SellerRead, AppError> {
+    let event = row.event_snapshot;
+    if event.schema_version != SNAPSHOT_VERSION {
+        return Err(AppError::new(StatusCode::INTERNAL_SERVER_ERROR));
+    }
+    Ok(SellerRead {
+        item: item_read(row.item)?,
+        inquiry_id: row.inquiry_id,
+        event_summary: EventSummary {
+            title: event.title,
+            city_id: event.city_id,
+            starts_at: timestamp(event.starts_at),
+            ends_at: timestamp(event.ends_at),
+            guests_count: event.guests_count,
+        },
+        contact_name: row.contact_name,
+        contact_email: row.contact_email,
+        contact_phone: row.contact_phone,
+        message: row.message.unwrap_or_default(),
+    })
+}
+
 fn read(row: Row) -> Result<Read, AppError> {
     let items = row
         .items
         .into_iter()
-        .map(|item| {
-            let snapshot = item.lines_snapshot;
-            if snapshot.schema_version != SNAPSHOT_VERSION || snapshot.lines.is_empty() {
-                return Err(AppError::new(StatusCode::INTERNAL_SERVER_ERROR));
-            }
-            Ok(ItemRead {
-                id: item.id,
-                company_id: item.company_id,
-                status: item.status,
-                lines: snapshot.lines,
-                response_message: item.response_message,
-                version: item.version,
-                updated_at: timestamp(item.updated_at),
-            })
-        })
-        .collect::<Result<_, AppError>>()?;
+        .map(item_read)
+        .collect::<Result<_, _>>()?;
     Ok(Read {
         id: row.id,
         event_id: row.event_id,
@@ -276,4 +440,29 @@ fn read(row: Row) -> Result<Read, AppError> {
 
 fn stale() -> AppError {
     AppError::new(StatusCode::CONFLICT).with_code(STALE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aggregate_matches_item_status_table() {
+        use ItemStatus::{Accepted, Cancelled, Pending, Rejected};
+
+        for (items, expected) in [
+            ([Pending, Pending], "pending"),
+            ([Pending, Accepted], "partial"),
+            ([Pending, Rejected], "partial"),
+            ([Pending, Cancelled], "partial"),
+            ([Accepted, Accepted], "accepted"),
+            ([Accepted, Rejected], "partial"),
+            ([Accepted, Cancelled], "partial"),
+            ([Rejected, Rejected], "rejected"),
+            ([Rejected, Cancelled], "cancelled"),
+            ([Cancelled, Cancelled], "cancelled"),
+        ] {
+            assert_eq!(aggregate_status(items.into_iter()).as_str(), expected);
+        }
+    }
 }
