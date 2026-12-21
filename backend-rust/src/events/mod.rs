@@ -1,7 +1,7 @@
 mod dto;
 pub(crate) mod http;
-mod repository;
-mod service;
+pub(crate) mod repository;
+pub(crate) mod service;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -45,7 +45,7 @@ struct EventData {
 }
 
 #[derive(Clone, Copy)]
-struct EventKey {
-    customer_id: Uuid,
-    event_id: Uuid,
+pub(crate) struct EventKey {
+    pub(crate) customer_id: Uuid,
+    pub(crate) event_id: Uuid,
 }

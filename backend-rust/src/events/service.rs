@@ -101,11 +101,11 @@ async fn require_city(db: &mut PgConnection, city_id: Uuid) -> Result<(), AppErr
     }]))
 }
 
-fn now(clock: &dyn Clock) -> DateTime<Utc> {
+pub(crate) fn now(clock: &dyn Clock) -> DateTime<Utc> {
     DateTime::from_timestamp_micros(clock.unix_micros()).expect("clock within UTC range")
 }
 
-fn require_future_start(
+pub(crate) fn require_future_start(
     start: DateTime<Utc>,
     now: DateTime<Utc>,
     config: EventConfig,

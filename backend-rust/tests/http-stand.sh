@@ -75,7 +75,7 @@ docker run --rm --network host \
   -e EVENTKIT_CONTRACTS=/contracts \
   eventkit-backend:test python -m pytest -p no:cacheprovider \
   /http-tests/auth_http.py /http-tests/seller_http.py /http-tests/availability_http.py /http-tests/catalog_http.py \
-  /http-tests/events_http.py
+  /http-tests/events_http.py /http-tests/recommendations_http.py
 
 if [[ "$implementation" == rust ]]; then
   "${dc[@]}" exec -T backend eventkit-backend --cleanup-auth-sessions

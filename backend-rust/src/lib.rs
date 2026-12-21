@@ -8,5 +8,6 @@ pub mod input;
 mod pagination;
 pub mod rate;
 pub mod recommendation_engine;
+pub mod recommendations;
 mod seller;
 mod validation;

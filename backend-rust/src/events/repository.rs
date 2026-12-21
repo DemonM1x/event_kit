@@ -1,9 +1,9 @@
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use sqlx::{FromRow, PgConnection};
+use sqlx::{FromRow, PgConnection, types::Json};
 use uuid::Uuid;
 
-use crate::{error::AppError, pagination::Pagination};
+use crate::{error::AppError, pagination::Pagination, recommendation_engine::types::EventSpec};
 
 use super::{EventData, EventKey, Requirement};
 
@@ -21,6 +21,7 @@ pub(super) struct Row {
 const REQUIREMENTS: &str = "COALESCE(
     (SELECT json_agg(json_build_object('code', r.code, 'priority', r.priority) ORDER BY r.code)
      FROM event_requirements r WHERE r.event_id = e.id), '[]'::json)";
+const OWNED: &str = "e.id = $1 AND e.customer_id = $2 AND e.deleted_at IS NULL";
 
 pub(super) async fn active_city(db: &mut PgConnection, city_id: Uuid) -> Result<bool, AppError> {
     Ok(sqlx::query_scalar(
@@ -35,12 +36,32 @@ pub(super) async fn active_city(db: &mut PgConnection, city_id: Uuid) -> Result<
 pub(super) async fn get(db: &mut PgConnection, key: EventKey) -> Result<Row, AppError> {
     sqlx::query_as(&format!(
         "SELECT e.*, {REQUIREMENTS} AS requirements FROM events e
-         WHERE e.id = $1 AND e.customer_id = $2 AND e.deleted_at IS NULL",
+         WHERE {OWNED}",
     ))
     .bind(key.event_id)
     .bind(key.customer_id)
     .fetch_optional(db)
     .await?
+    .ok_or_else(not_found)
+}
+
+pub(crate) async fn recommendation_event(
+    db: &mut PgConnection,
+    key: EventKey,
+) -> Result<EventSpec, AppError> {
+    sqlx::query_scalar::<_, Json<EventSpec>>(&format!(
+        "SELECT json_build_object(
+            'id', e.id, 'city_id', e.city_id, 'event_type', e.event_type, 'format', e.format,
+            'starts_at', e.starts_at, 'duration_minutes', e.duration_minutes,
+            'guests_count', e.guests_count, 'budget_minor', e.budget_minor,
+            'version', e.version, 'requirements', {REQUIREMENTS})
+         FROM events e WHERE {OWNED}",
+    ))
+    .bind(key.event_id)
+    .bind(key.customer_id)
+    .fetch_optional(db)
+    .await?
+    .map(|Json(event)| event)
     .ok_or_else(not_found)
 }
 
@@ -70,7 +91,7 @@ pub(super) async fn page(
     Ok((rows, total))
 }
 
-pub(super) async fn lock_version(db: &mut PgConnection, key: EventKey) -> Result<i64, AppError> {
+pub(crate) async fn lock_version(db: &mut PgConnection, key: EventKey) -> Result<i64, AppError> {
     sqlx::query_scalar(
         "SELECT version FROM events
          WHERE id = $1 AND customer_id = $2 AND deleted_at IS NULL FOR UPDATE",

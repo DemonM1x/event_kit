@@ -84,17 +84,17 @@ impl Filters {
 }
 
 #[derive(Deserialize, Serialize)]
-pub(super) struct Item {
+pub(crate) struct Item {
     pub code: String,
     pub quantity: i32,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(transparent)]
-pub(super) struct Items(pub Vec<Item>);
+pub(crate) struct Items(pub Vec<Item>);
 
 #[derive(Deserialize, Serialize)]
-pub(super) struct Venue {
+pub(crate) struct Venue {
     pub title: String,
     pub description: String,
     pub city_id: Uuid,
@@ -128,7 +128,7 @@ pub(super) struct Offer {
 }
 
 #[derive(Serialize)]
-pub(super) struct Read<T> {
+pub(crate) struct Read<T> {
     pub id: Uuid,
     created_at: String,
     updated_at: String,
@@ -139,8 +139,11 @@ pub(super) struct Read<T> {
     data: T,
 }
 
-impl<T: Write> Read<T> {
-    pub(super) fn from_row(row: Row<T>, company: PublicCompanyRead) -> Result<Self, AppError> {
+impl<T> Read<T> {
+    pub(super) fn from_row(row: Row<T>, company: PublicCompanyRead) -> Result<Self, AppError>
+    where
+        T: Write,
+    {
         Ok(Self {
             id: row.id,
             created_at: timestamp(row.created_at),

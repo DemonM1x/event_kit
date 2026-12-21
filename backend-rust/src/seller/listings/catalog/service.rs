@@ -1,3 +1,4 @@
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::{
@@ -7,12 +8,25 @@ use crate::{
 
 use super::{
     super::{
-        dto::{Page, Read},
+        dto::{Page, Read, Venue},
         repository::Stored,
     },
     filters::Filters,
     repository::{self, PublicRow},
 };
+
+pub(crate) type PublicVenue = Read<Venue>;
+
+pub(crate) async fn recommendation_venues(
+    db: &mut PgConnection,
+    city_id: Uuid,
+) -> Result<Vec<PublicVenue>, AppError> {
+    repository::venues_in_city(db, city_id)
+        .await?
+        .into_iter()
+        .map(read)
+        .collect()
+}
 
 pub(super) async fn list<T: Stored>(
     pool: &DbPool,

@@ -63,7 +63,7 @@ struct DefaultConfig {
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct RuleConfig {
+pub(crate) struct RuleConfig {
     #[serde(deserialize_with = "Deserialize::deserialize")]
     event_type: Option<EventType>,
     #[serde(deserialize_with = "Deserialize::deserialize")]
@@ -113,6 +113,15 @@ impl Ruleset {
     pub(super) fn fingerprint_config(&self) -> &Value {
         &self.fingerprint_config
     }
+
+    pub(crate) fn with_stored_rules(&self, rows: Vec<RuleConfig>) -> Result<Self, &'static str> {
+        Ok(Self {
+            version: self.version,
+            fingerprint_config: self.fingerprint_config.clone(),
+            defaults: self.defaults.clone(),
+            rules: parse_rules(rows)?,
+        })
+    }
 }
 
 impl TryFrom<RulesConfig> for Ruleset {
@@ -135,49 +144,53 @@ impl TryFrom<RulesConfig> for Ruleset {
             return Err("a default is required for every requirement code");
         }
 
-        let mut scopes = BTreeSet::new();
-        let mut rules = Vec::with_capacity(config.rules.len());
-        for entry in config.rules {
-            if let (Some(kind), Some(format)) = (entry.event_type, entry.format)
-                && !kind.allowed_formats().contains(&format)
-            {
-                return Err("rule format is invalid for event type");
-            }
-            if !scopes.insert((entry.event_type, entry.format, entry.code)) {
-                return Err("duplicate requirement rule");
-            }
-            let reason = entry.reason_code.as_bytes();
-            if reason.len() < 2
-                || !reason[0].is_ascii_uppercase()
-                || !reason[1..]
-                    .iter()
-                    .all(|byte| byte.is_ascii_uppercase() || *byte == b'_')
-                || entry.explanation.is_empty()
-            {
-                return Err("invalid requirement rule explanation or reason code");
-            }
-            rules.push(Rule {
-                event_type: entry.event_type,
-                format: entry.format,
-                code: entry.code,
-                formula: parse_formula(entry.formula, entry.base_quantity)?,
-                priority: entry.priority,
-                reason_code: entry.reason_code,
-                explanation: entry.explanation,
-            });
-        }
-        // Global, then event type, format, and finally the event type/format pair.
-        // A scope is unique per code, so equal specificity for a code cannot match twice.
-        rules.sort_by_key(|rule| {
-            u8::from(rule.event_type.is_some()) + 2 * u8::from(rule.format.is_some())
-        });
         Ok(Self {
             version: config.version,
             fingerprint_config,
             defaults,
-            rules,
+            rules: parse_rules(config.rules)?,
         })
     }
+}
+
+fn parse_rules(entries: Vec<RuleConfig>) -> Result<Vec<Rule>, &'static str> {
+    let mut scopes = BTreeSet::new();
+    let mut rules = Vec::with_capacity(entries.len());
+    for entry in entries {
+        if let (Some(kind), Some(format)) = (entry.event_type, entry.format)
+            && !kind.allowed_formats().contains(&format)
+        {
+            return Err("rule format is invalid for event type");
+        }
+        if !scopes.insert((entry.event_type, entry.format, entry.code)) {
+            return Err("duplicate requirement rule");
+        }
+        let reason = entry.reason_code.as_bytes();
+        if reason.len() < 2
+            || !reason[0].is_ascii_uppercase()
+            || !reason[1..]
+                .iter()
+                .all(|byte| byte.is_ascii_uppercase() || *byte == b'_')
+            || entry.explanation.is_empty()
+        {
+            return Err("invalid requirement rule explanation or reason code");
+        }
+        rules.push(Rule {
+            event_type: entry.event_type,
+            format: entry.format,
+            code: entry.code,
+            formula: parse_formula(entry.formula, entry.base_quantity)?,
+            priority: entry.priority,
+            reason_code: entry.reason_code,
+            explanation: entry.explanation,
+        });
+    }
+    // Global, then event type, format, and finally the event type/format pair.
+    // A scope is unique per code, so equal specificity for a code cannot match twice.
+    rules.sort_by_key(|rule| {
+        u8::from(rule.event_type.is_some()) + 2 * u8::from(rule.format.is_some())
+    });
+    Ok(rules)
 }
 
 pub fn derive_requirements(

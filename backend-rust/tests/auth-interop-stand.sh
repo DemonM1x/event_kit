@@ -29,6 +29,8 @@ export EVENTKIT_RUST_DATABASE_URL
 EVENTKIT_RUST_DATABASE_URL=$(test_dsn "$rust_env" "$("${rust_compose[@]}" port db 5432)")
 docker run --rm --network host \
   -v "$PWD/backend-rust/tests/http:/http-tests:ro" \
+  -v "$PWD/contracts:/contracts:ro" \
   -e EVENTKIT_PYTHON_URL -e EVENTKIT_RUST_URL \
+  -e EVENTKIT_CONTRACTS=/contracts \
   -e EVENTKIT_PYTHON_DATABASE_URL -e EVENTKIT_RUST_DATABASE_URL eventkit-backend:test \
-  python -m pytest -p no:cacheprovider /http-tests/auth_interop.py
+  python -m pytest -p no:cacheprovider /http-tests/auth_interop.py /http-tests/recommendations_interop.py

@@ -11,6 +11,7 @@ use eventkit_backend::{
     db,
     http::{self, AppState},
     rate::{RateLimiter, SystemClock},
+    recommendations::RecommendationService,
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -103,8 +104,13 @@ async fn run() -> Result<(), String> {
         .map_err(|_| "Could not bind EventKit HTTP listener")?;
     axum::serve(
         listener,
-        http::app(state, auth, config.environment)
-            .into_make_service_with_connect_info::<SocketAddr>(),
+        http::app(
+            state,
+            auth,
+            Arc::new(RecommendationService::new(config.engine, config.rules)),
+            config.environment,
+        )
+        .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown())
     .await

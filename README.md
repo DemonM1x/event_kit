@@ -17,7 +17,7 @@ docker compose ps -a
 
 ## Перенос backend на Rust
 
-Этапы P0–P7 доступны через `compose.rust.yaml`. Запуск и проверка инфраструктуры описаны
+Этапы P0–P10 доступны через `compose.rust.yaml`. Запуск и проверка инфраструктуры описаны
 в [отчёте P0–P1](docs/P0_P1.md). Перенос регистрации, сессий и профиля описан в [отчёте P2](docs/P2.md).
 Справочник, компания и карточки продавца описаны в [отчёте P3–P4](docs/P3_P4.md).
 Календарь доступности описан в [отчёте P5](docs/P5-P6.md#p5), публичный каталог и избранное — в [отчёте P6](docs/P5-P6.md#p6).
@@ -39,3 +39,13 @@ P9 добавляет ограниченный поиск комплектов, 
 Проверки можно запустить без HTTP и PostgreSQL из `backend-rust/` командой
 `cargo test --locked --test engine_p9` и из `backend/` командой
 `uv run pytest tests/contracts/test_engine_p9.py`.
+
+P10 подключает подбор площадок, генерацию комплектов и историю подборов в Rust. Backend читает
+`RECOMMENDATION_CONFIG_PATH` и `REQUIREMENT_RULES_PATH`. Файл из
+`RECOMMENDATION_CONFIG_LOCAL_PATH` переопределяет основной JSON, а
+`RECOMMENDATION_TIMEOUT_SECONDS` имеет приоритет над обоими файлами. Число одновременных
+расчётов задаёт `max_parallel_jobs` в конфигурации движка.
+
+Общие проверки P10 входят в `backend-rust/tests/http-stand.sh`. Скрипт
+`backend-rust/tests/auth-interop-stand.sh` проверяет чтение сохранённых подборов и повторы по
+`Idempotency-Key` при переключении между Python и Rust на раздельных тестовых БД.

@@ -14,7 +14,10 @@ use serde_json::Value;
 use sqlx::postgres::PgConnectOptions;
 use url::Url;
 
-use crate::input::strict_json;
+use crate::{
+    input::strict_json,
+    recommendation_engine::{config::EngineConfig, requirements::Ruleset},
+};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Invalid EventKit runtime configuration ({0})")]
@@ -137,6 +140,8 @@ pub struct RuntimeConfig {
     pub trusted_proxies: Vec<IpNet>,
     pub database: PgConnectOptions,
     pub backend: BackendConfig,
+    pub engine: EngineConfig,
+    pub rules: Ruleset,
     pub jwt_secret: Vec<u8>,
     pub csrf_secret: Vec<u8>,
     pub rate_limit_secret: Vec<u8>,
@@ -157,6 +162,7 @@ impl RuntimeConfig {
         }
         apply_overrides(&mut data)?;
         let backend = parse_backend(data)?;
+        let (engine, rules) = load_recommendations()?;
         if !backend.auth.cookies.secure && environment != Environment::Development {
             return Err(ConfigError("secure cookies required"));
         }
@@ -201,11 +207,36 @@ impl RuntimeConfig {
             trusted_proxies,
             database: database_options(&required("DATABASE_URL")?)?,
             backend,
+            engine,
+            rules,
             jwt_secret: jwt,
             csrf_secret: csrf,
             rate_limit_secret,
         })
     }
+}
+
+fn load_recommendations() -> Result<(EngineConfig, Ruleset), ConfigError> {
+    let mut engine = read_json(required("RECOMMENDATION_CONFIG_PATH")?)?;
+    if let Some(local) = optional("RECOMMENDATION_CONFIG_LOCAL_PATH")? {
+        merge(&mut engine, read_json(local)?);
+    }
+    if let Some(timeout) = optional("RECOMMENDATION_TIMEOUT_SECONDS")? {
+        let seconds = timeout
+            .parse::<f64>()
+            .ok()
+            .and_then(serde_json::Number::from_f64)
+            .ok_or(ConfigError("RECOMMENDATION_TIMEOUT_SECONDS"))?;
+        engine["timeout_seconds"] = Value::Number(seconds);
+    }
+    let engine: EngineConfig =
+        serde_json::from_value(engine).map_err(|_| ConfigError("recommendation JSON"))?;
+    let rules: Ruleset = serde_json::from_value(read_json(required("REQUIREMENT_RULES_PATH")?)?)
+        .map_err(|_| ConfigError("requirement rules JSON"))?;
+    if engine.rules_version() != rules.version() {
+        return Err(ConfigError("recommendation rules version"));
+    }
+    Ok((engine, rules))
 }
 
 pub fn bind_address() -> Result<SocketAddr, ConfigError> {

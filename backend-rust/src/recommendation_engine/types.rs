@@ -272,14 +272,14 @@ pub struct OfferSelection {
     pub quantity: i64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ListingType {
     Venue,
     Offer,
 }
 
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct CostLine {
     pub listing_type: ListingType,
     pub listing_id: Uuid,
@@ -318,12 +318,22 @@ pub struct RecommendationInput<'a> {
     pub max_bundles: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BundleStrategy {
     Cheapest,
     Balanced,
     FewerSuppliers,
+}
+
+impl BundleStrategy {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Cheapest => "cheapest",
+            Self::Balanced => "balanced",
+            Self::FewerSuppliers => "fewer_suppliers",
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -351,17 +361,38 @@ pub enum DiagnosticReason {
     SearchLimit,
 }
 
+impl DiagnosticReason {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::NoVenue => "NO_VENUE",
+            Self::NoCompatibleOffers => "NO_COMPATIBLE_OFFERS",
+            Self::BudgetExceeded => "BUDGET_EXCEEDED",
+            Self::AvailabilityUnknown => "AVAILABILITY_UNKNOWN",
+            Self::SearchLimit => "SEARCH_LIMIT",
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct RecommendationDiagnostics {
     pub eligible_venues: usize,
     pub reason_codes: Vec<DiagnosticReason>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RecommendationStatus {
     Ok,
     NoMatch,
+}
+
+impl RecommendationStatus {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::NoMatch => "no_match",
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]

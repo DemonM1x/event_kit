@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     auth::http::Customer,
     error::AppError,
-    http::{AppState, method_not_allowed_with_get},
+    http::{AppState, method_not_allowed_with_get, method_not_allowed_with_post},
     input::{StrictJson, Version},
     pagination::{Page, Pagination},
     validation::Invalid,
@@ -29,8 +29,8 @@ pub(crate) fn routes() -> Router<AppState> {
             "/api/v1/events",
             get(list)
                 .post(create)
-                .head(collection_method_not_allowed)
-                .fallback(collection_method_not_allowed),
+                .head(method_not_allowed_with_post)
+                .fallback(method_not_allowed_with_post),
         )
         .route(
             "/api/v1/events/{event_id}",
@@ -39,13 +39,6 @@ pub(crate) fn routes() -> Router<AppState> {
                 .head(method_not_allowed_with_get)
                 .fallback(method_not_allowed_with_get),
         )
-}
-
-async fn collection_method_not_allowed() -> impl IntoResponse {
-    (
-        [(header::ALLOW, "POST")],
-        AppError::new(StatusCode::METHOD_NOT_ALLOWED),
-    )
 }
 
 struct EventId(Uuid);

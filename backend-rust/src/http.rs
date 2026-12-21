@@ -29,6 +29,7 @@ use crate::{
     events,
     input::{ParsedJson, guard_query, single_header, strict_json, uuid_header},
     rate::{Clock, RateLimiter, Scope},
+    recommendations::{self, RecommendationService},
     seller,
 };
 
@@ -52,7 +53,12 @@ pub struct AppState {
 #[derive(Clone, Copy)]
 pub struct RequestId(pub Uuid);
 
-pub fn app(state: AppState, auth: Arc<AuthService>, environment: Environment) -> Router {
+pub fn app(
+    state: AppState,
+    auth: Arc<AuthService>,
+    recommendations: Arc<RecommendationService>,
+    environment: Environment,
+) -> Router {
     let mut routes = Router::new()
         .route("/health/live", get(live).head(method_not_allowed_with_get))
         .route(
@@ -62,6 +68,7 @@ pub fn app(state: AppState, auth: Arc<AuthService>, environment: Environment) ->
         .merge(auth::http::routes())
         .merge(seller::http::routes())
         .merge(events::http::routes())
+        .merge(recommendations::http::routes().layer(Extension(recommendations)))
         .layer(Extension(auth));
     if environment == Environment::Development {
         routes = routes
@@ -84,6 +91,13 @@ pub fn with_http_layer(routes: Router<AppState>, state: AppState) -> Router {
 pub(crate) async fn method_not_allowed_with_get() -> impl IntoResponse {
     (
         [(header::ALLOW, "GET")],
+        AppError::new(StatusCode::METHOD_NOT_ALLOWED),
+    )
+}
+
+pub(crate) async fn method_not_allowed_with_post() -> impl IntoResponse {
+    (
+        [(header::ALLOW, "POST")],
         AppError::new(StatusCode::METHOD_NOT_ALLOWED),
     )
 }
@@ -177,6 +191,16 @@ async fn request_layer(
         }
         (&Method::DELETE, "/api/v1/seller/offers/{offer_id}/availability/{interval_id}") => {
             Some("deleteOfferAvailability")
+        }
+        (&Method::GET, "/api/v1/events/{event_id}/venue-candidates") => Some("listVenueCandidates"),
+        (&Method::POST, "/api/v1/events/{event_id}/recommendation-runs") => {
+            Some("generateRecommendations")
+        }
+        (&Method::GET, "/api/v1/events/{event_id}/recommendation-runs") => {
+            Some("listRecommendationRuns")
+        }
+        (&Method::GET, "/api/v1/events/{event_id}/recommendation-runs/{run_id}") => {
+            Some("getRecommendationRun")
         }
         _ => None,
     };
@@ -491,7 +515,12 @@ mod tests {
             .unwrap(),
         );
         for environment in [Environment::Test, Environment::Production] {
-            let app = app(state.clone(), auth.clone(), environment);
+            let recommendations = Arc::new(RecommendationService::new(
+                serde_json::from_str(include_str!("../../config/recommendation.json")).unwrap(),
+                serde_json::from_str(include_str!("../../config/requirement_rules.v1.json"))
+                    .unwrap(),
+            ));
+            let app = app(state.clone(), auth.clone(), recommendations, environment);
             for path in ["/docs", "/openapi.json"] {
                 let response = app
                     .clone()

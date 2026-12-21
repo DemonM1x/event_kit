@@ -60,6 +60,17 @@ pub(super) async fn get<T: Stored>(
         .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND))
 }
 
+pub(super) async fn venues_in_city(
+    db: &mut PgConnection,
+    city_id: Uuid,
+) -> Result<Vec<PublicRow<super::super::dto::Venue>>, AppError> {
+    let sql = format!(
+        "{} WHERE l.status = 'published' AND l.city_id = $1",
+        projection::<super::super::dto::Venue>()
+    );
+    Ok(sqlx::query_as(&sql).bind(city_id).fetch_all(db).await?)
+}
+
 pub(super) async fn page<T: Stored>(
     db: &mut PgConnection,
     filters: &Filters,
