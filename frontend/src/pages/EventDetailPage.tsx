@@ -3,6 +3,7 @@ import { useReference } from '@/features/catalog/api/queries';
 import { useEvent } from '@/features/events/api/queries';
 import { EventError, EventLoading } from '@/features/events/components/EventState';
 import { EventSummary } from '@/features/events/components/EventSummary';
+import { DeleteEventPanel } from '@/features/inquiries/DeleteEventPanel';
 import { ButtonLink } from '@/shared/ui/ButtonLink';
 import { Icon } from '@/shared/ui/Icon';
 
@@ -48,6 +49,7 @@ export function EventDetailPage() {
           <p className="muted">Подбор не создаёт бронирование.</p>
         </aside>
       </div>
+      <DeleteEventPanel key={event.id} id={event.id} title={event.title} />
     </section>
   );
 }

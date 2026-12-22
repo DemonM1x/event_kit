@@ -1,5 +1,5 @@
 import { AuthShell } from '@/shared/ui/AuthShell';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { components } from '@/api/generated/schema';
 import { useSession } from '@/features/auth/context';
@@ -22,13 +22,16 @@ export function RegisterPage() {
     register,
     handleSubmit,
     setError,
-    clearErrors,
-    getValues,
-    formState: { errors, isSubmitting },
+    control,
+    formState: { errors, isSubmitting, isSubmitted },
   } = useForm<Fields>({
     defaultValues: { role: searchParams.get('role') === 'seller' ? 'seller' : 'customer' },
   });
-  const passwordLengthError = errors.password?.message === REGISTRATION_PASSWORD_LENGTH;
+  const password = useWatch({ control, name: 'password', defaultValue: '' });
+  const passwordLength = [...password].length;
+  const passwordLengthError =
+    errors.password?.message === REGISTRATION_PASSWORD_LENGTH ||
+    (isSubmitted && (passwordLength < REGISTRATION_PASSWORD_MIN || passwordLength > 128));
   const submit = handleSubmit(async (values) => {
     const parsed = registerSchema.safeParse(values);
     if (!parsed.success) {
@@ -75,20 +78,13 @@ export function RegisterPage() {
           type="password"
           autoComplete="new-password"
           required
-          aria-invalid={!!errors.password}
+          aria-invalid={!!errors.password || passwordLengthError}
           aria-describedby={
             errors.password && !passwordLengthError
               ? 'password-hint register-password-error'
               : 'password-hint'
           }
-          {...register('password', {
-            onChange: () => {
-              if (passwordLengthError) {
-                const length = [...getValues('password')].length;
-                if (length >= REGISTRATION_PASSWORD_MIN && length <= 128) clearErrors('password');
-              }
-            },
-          })}
+          {...register('password')}
         />
         <small
           id="password-hint"

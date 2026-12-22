@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { useIsMutating } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/context';
 import { useEvent } from '@/features/events/api/queries';
+import { canRequest } from '@/features/inquiries/model';
 import type { EventRead } from '@/features/events/utils/form';
 import { displayDate } from '@/features/events/utils/time';
 import { money } from '@/features/catalog/utils/labels';
@@ -299,7 +300,15 @@ export function RecommendationRunPage() {
           </div>
           <div className="rec-bundles">
             {run.bundles.map((bundle) => (
-              <BundleDetails key={bundle.id} bundle={bundle} />
+              <BundleDetails
+                key={bundle.id}
+                bundle={bundle}
+                inquiryPath={
+                  canRequest(run, bundle, event.data.version, event.data.starts_at, now)
+                    ? `/customer/events/${id}/recommendations/${runId}/bundles/${bundle.id}/inquiry`
+                    : undefined
+                }
+              />
             ))}
           </div>
         </>

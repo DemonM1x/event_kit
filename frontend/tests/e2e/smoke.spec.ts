@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import readyFixture from '../../../contracts/examples/healthReady/response.json';
+import readyFixture from '../../../contracts/examples/healthReady/response.json' with { type: 'json' };
 
 test('loads the SPA with valid config and supports deep links', async ({ page }) => {
   await page.goto('/');

@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { money, priceUnit, requirements } from '@/features/catalog/utils/labels';
 import { priorities } from '@/features/events/utils/form';
+import { ButtonLink } from '@/shared/ui/ButtonLink';
 import { Icon } from '@/shared/ui/Icon';
 import { Availability } from './RecommendationState';
 import { budgetShare, strategies, type Bundle } from '../utils/model';
 
-export function BundleDetails({ bundle }: { bundle: Bundle }) {
+export function BundleDetails({ bundle, inquiryPath }: { bundle: Bundle; inquiryPath?: string }) {
   const venue = bundle.lines.find((line) => line.listing_type === 'venue');
   return (
     <article className="event-panel rec-bundle" aria-labelledby={`bundle-${bundle.id}`}>
@@ -127,6 +128,7 @@ export function BundleDetails({ bundle }: { bundle: Bundle }) {
           </ul>
         </details>
       )}
+      {inquiryPath && <ButtonLink to={inquiryPath}>Выбрать комплект</ButtonLink>}
     </article>
   );
 }

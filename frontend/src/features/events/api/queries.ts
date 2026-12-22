@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { unwrap } from '@/api/errors';
+import { ApiError, unwrap } from '@/api/errors';
 import { useApi, useAuth, useSession } from '@/features/auth/context';
 import type { EventRead, EventWrite } from '../utils/form';
 
@@ -64,6 +64,31 @@ export function useSaveEvent(original?: EventRead) {
         cache.invalidateQueries({ queryKey: ['events', userId, 'list'] }),
         cache.invalidateQueries({ queryKey: ['recommendations', userId, saved.id] }),
       ]);
+    },
+  });
+}
+
+export function useDeleteEvent(id: string) {
+  const session = useSession();
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const userId = user?.id;
+  return useMutation({
+    retry: false,
+    mutationFn: async () => {
+      const current = session.getSnapshot().user;
+      if (!userId || current?.id !== userId || current.role !== 'customer')
+        throw new Error('Сессия изменена.');
+      const { response, error } = await session.api.DELETE('/api/v1/events/{event_id}', {
+        params: { path: { event_id: id } },
+      });
+      if (response.status !== 204) throw new ApiError(response.status, error, response.headers);
+      if (session.getSnapshot().user?.id !== userId)
+        throw new DOMException('Session changed', 'AbortError');
+    },
+    onSuccess: () => {
+      if (session.getSnapshot().user?.id !== userId) return;
+      void cache.invalidateQueries({ queryKey: ['events', userId, 'list'] });
     },
   });
 }
