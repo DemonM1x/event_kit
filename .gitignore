@@ -3,6 +3,7 @@
 *.xlsx
 *.env
 .env.*
+tp/
 !.env.example
 secrets/
 config/*.local.json
